@@ -1,0 +1,71 @@
+import type {
+  BatchSummary,
+  BootstrapResponse,
+  DashboardStats,
+  ApplicationItem,
+  RecruiterItem,
+  Settings,
+} from "../types";
+
+async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(url, options);
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || "Request failed");
+  }
+  return data as T;
+}
+
+export function fetchBootstrap(): Promise<BootstrapResponse> {
+  return requestJson<BootstrapResponse>("/api/bootstrap");
+}
+
+export function sendApplications(payload: {
+  rawEmails: string;
+  position: string;
+  subject: string;
+  body: string;
+}): Promise<{
+  summary: BatchSummary;
+  stats: DashboardStats;
+  applications: ApplicationItem[];
+  recruiters: RecruiterItem[];
+}> {
+  return requestJson("/api/applications/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateApplicationStatus(
+  id: string,
+  appStatus: string
+): Promise<{ ok: boolean; stats: DashboardStats }> {
+  return requestJson(`/api/applications/${id}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ appStatus }),
+  });
+}
+
+export function saveSettings(
+  settings: Settings
+): Promise<{ ok: boolean; settings: Settings; stats: DashboardStats }> {
+  return requestJson("/api/settings", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings),
+  });
+}
+
+export function uploadResumePdf(
+  file: File
+): Promise<{ ok: boolean; resumeFileName: string }> {
+  const formData = new FormData();
+  formData.append("resume", file);
+  return requestJson("/api/settings/resume", {
+    method: "POST",
+    body: formData,
+  });
+}

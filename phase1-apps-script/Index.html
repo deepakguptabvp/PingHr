@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PingHR — Job Application Automation</title>
+    <style>
+      :root {
+        --primary: #7c3aed;
+        --primary-dark: #6d28d9;
+        --indigo: #4f46e5;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --success-bg: #dcfce7;
+        --success-text: #166534;
+        --warn-bg: #fef9c3;
+        --warn-text: #854d0e;
+        --err-bg: #fee2e2;
+        --err-text: #991b1b;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 980px;
+        margin: 0 auto;
+      }
+
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-badge {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, var(--primary), var(--indigo));
+        color: #fff;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+      }
+
+      .brand h1 {
+        font-size: 22px;
+        font-weight: 800;
+      }
+
+      .brand span {
+        color: var(--primary);
+      }
+
+      .pill {
+        background: #ede9fe;
+        color: var(--primary-dark);
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 10px;
+      }
+
+      .tab-btn {
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--muted);
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .tab-btn.active {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        margin-bottom: 18px;
+      }
+
+      .hidden {
+        display: none;
+      }
+
+      .form-group {
+        margin-bottom: 14px;
+      }
+
+      label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text);
+      }
+
+      .hint {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      input[type="text"],
+      input[type="number"],
+      textarea,
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+        color: var(--text);
+        background: #fff;
+      }
+
+      input:focus,
+      textarea:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.12);
+      }
+
+      textarea {
+        resize: vertical;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+      }
+
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .stat-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px;
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      .stat-val {
+        font-size: 24px;
+        font-weight: 800;
+        margin-top: 4px;
+        color: var(--text);
+      }
+
+      .btn {
+        background: linear-gradient(135deg, var(--primary), var(--indigo));
+        color: #fff;
+        border: none;
+        padding: 11px 20px;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .resume-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px;
+        background: #f1f5f9;
+        border-radius: 8px;
+        font-size: 13px;
+        margin-bottom: 14px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th,
+      td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 700;
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 3px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+      }
+
+      .badge-sent {
+        background: var(--success-bg);
+        color: var(--success-text);
+      }
+
+      .badge-dup {
+        background: var(--warn-bg);
+        color: var(--warn-text);
+      }
+
+      .badge-err {
+        background: var(--err-bg);
+        color: var(--err-text);
+      }
+
+      .alert {
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 14px;
+      }
+
+      .alert-error {
+        background: var(--err-bg);
+        color: var(--err-text);
+      }
+
+      .alert-success {
+        background: var(--success-bg);
+        color: var(--success-text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div class="brand">
+          <div class="brand-badge">P</div>
+          <div>
+            <h1>Ping<span>HR</span></h1>
+          </div>
+        </div>
+        <div class="pill" id="todayPill">Loading stats...</div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('send', this)">Send Applications</button>
+        <button class="tab-btn" onclick="switchTab('history', this)">Dashboard & History</button>
+        <button class="tab-btn" onclick="switchTab('settings', this)">Settings</button>
+      </div>
+
+      <div id="globalAlert" class="alert hidden"></div>
+
+      <!-- TAB 1: SEND APPLICATIONS -->
+      <div id="tab-send">
+        <div class="card">
+          <div class="resume-bar">
+            <span><strong>Attached Resume:</strong> <span id="resumeStatus">Checking...</span></span>
+            <span class="hint" style="margin:0;">Configure in Settings tab</span>
+          </div>
+
+          <div class="form-group">
+            <label for="rawEmails">Recruiter Email Addresses</label>
+            <textarea
+              id="rawEmails"
+              rows="5"
+              placeholder="Paste multiple emails separated by new lines, commas, or spaces&#10;e.g. hr@company1.com, talent@company2.com"
+            ></textarea>
+            <div class="hint">Duplicates & recruiters emailed within your cooldown window are skipped automatically.</div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="position">Position</label>
+              <input type="text" id="position" />
+            </div>
+            <div class="form-group">
+              <label for="subject">Email Subject</label>
+              <input type="text" id="subject" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="body">Email Body (supports {{position}} and {{companyName}})</label>
+            <textarea id="body" rows="7"></textarea>
+          </div>
+
+          <button class="btn" id="sendBtn" onclick="handleSend()">Send Applications</button>
+        </div>
+
+        <div id="resultCard" class="card hidden">
+          <h3 style="margin-bottom: 12px;">Batch Result Summary</h3>
+          <div class="stats-grid" id="batchSummaryStats"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Company</th>
+                <th>Status</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="batchResultBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: DASHBOARD & HISTORY -->
+      <div id="tab-history" class="hidden">
+        <div class="stats-grid" id="dashboardStats"></div>
+        <div class="card">
+          <h3 style="margin-bottom: 12px;">Recent Applications</h3>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Recruiter Email</th>
+                  <th>Company</th>
+                  <th>Position</th>
+                  <th>Email Status</th>
+                  <th>Application Status</th>
+                </tr>
+              </thead>
+              <tbody id="historyTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SETTINGS -->
+      <div id="tab-settings" class="hidden">
+        <div class="card">
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="setCandidateName">Candidate Name</label>
+              <input type="text" id="setCandidateName" />
+            </div>
+            <div class="form-group">
+              <label for="setDefaultPosition">Default Position</label>
+              <input type="text" id="setDefaultPosition" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="setResumeId">Google Drive Resume File ID</label>
+            <input type="text" id="setResumeId" placeholder="Paste the File ID from your Google Drive PDF link" />
+            <div class="hint">From link https://drive.google.com/file/d/<strong>FILE_ID_HERE</strong>/view</div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="setCooldownDays">Duplicate Cooldown (Days)</label>
+              <input type="number" id="setCooldownDays" min="0" />
+            </div>
+            <div class="form-group">
+              <label for="setFollowupDays">Follow-up Reminder (Days)</label>
+              <input type="number" id="setFollowupDays" min="1" />
+            </div>
+            <div class="form-group">
+              <label for="setDailyLimit">Daily Sending Limit</label>
+              <input type="number" id="setDailyLimit" min="1" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="setDefaultSubject">Default Subject Template</label>
+            <input type="text" id="setDefaultSubject" />
+          </div>
+
+          <div class="form-group">
+            <label for="setDefaultBody">Default Body Template</label>
+            <textarea id="setDefaultBody" rows="7"></textarea>
+          </div>
+
+          <button class="btn" id="saveSettingsBtn" onclick="handleSaveSettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const APP_STATUSES = [
+        "Applied",
+        "Response Received",
+        "Shortlisted",
+        "Interview Scheduled",
+        "Rejected",
+        "Offer Received",
+        "Skipped",
+        "Pending",
+      ];
+
+      window.onload = function () {
+        google.script.run
+          .withSuccessHandler(populateApp)
+          .withFailureHandler((err) => showAlert(err.message, true))
+          .getInitialData();
+      };
+
+      function populateApp(data) {
+        const s = data.settings || {};
+        document.getElementById("position").value = s["Default Position"] || "";
+        document.getElementById("subject").value = s["Default Subject"] || "";
+        document.getElementById("body").value = s["Default Body"] || "";
+
+        document.getElementById("setCandidateName").value = s["Candidate Name"] || "";
+        document.getElementById("setDefaultPosition").value = s["Default Position"] || "";
+        document.getElementById("setResumeId").value = s["Resume File ID"] || "";
+        document.getElementById("setCooldownDays").value =
+          s["Duplicate Cooldown Days"] === "" || s["Duplicate Cooldown Days"] == null
+            ? 30
+            : s["Duplicate Cooldown Days"];
+        document.getElementById("setFollowupDays").value = s["Follow-up Reminder Days"] || 7;
+        document.getElementById("setDailyLimit").value = s["Daily Limit"] || 50;
+        document.getElementById("setDefaultSubject").value = s["Default Subject"] || "";
+        document.getElementById("setDefaultBody").value = s["Default Body"] || "";
+
+        updateResumeLabel(data.resumeInfo);
+        renderStats(data.stats);
+        renderHistory(data.recentApplications || []);
+      }
+
+      function updateResumeLabel(info) {
+        const el = document.getElementById("resumeStatus");
+        if (!info || !info.configured) {
+          el.textContent = "Not configured (will send without attachment)";
+          el.style.color = "#854d0e";
+        } else if (info.valid) {
+          el.textContent = info.name;
+          el.style.color = "#166534";
+        } else {
+          el.textContent = info.name;
+          el.style.color = "#991b1b";
+        }
+      }
+
+      function renderStats(stats) {
+        if (!stats) return;
+        document.getElementById("todayPill").textContent =
+          `Today: ${stats.appliedToday} / ${stats.dailyLimit} sent`;
+
+        const cards = [
+          { label: "Applied Today", val: stats.appliedToday },
+          { label: "This Week", val: stats.appliedWeek },
+          { label: "This Month", val: stats.appliedMonth },
+          { label: "Unique Recruiters", val: stats.totalRecruiters },
+          { label: "Pending Follow-ups", val: stats.pendingFollowups },
+          { label: "Interviews", val: stats.interviews },
+        ];
+
+        document.getElementById("dashboardStats").innerHTML = cards
+          .map(
+            (c) => `
+            <div class="stat-card">
+              <div class="stat-label">${c.label}</div>
+              <div class="stat-val">${c.val}</div>
+            </div>`
+          )
+          .join("");
+      }
+
+      function renderHistory(items) {
+        const tbody = document.getElementById("historyTableBody");
+        if (!items.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No applications logged yet.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = items
+          .map((item) => {
+            const badgeClass =
+              item.emailStatus === "Sent"
+                ? "badge-sent"
+                : item.emailStatus === "Duplicate"
+                ? "badge-dup"
+                : "badge-err";
+
+            const options = APP_STATUSES.map(
+              (st) => `<option value="${st}" ${st === item.appStatus ? "selected" : ""}>${st}</option>`
+            ).join("");
+
+            return `
+              <tr>
+                <td>${escapeHtml(item.date)}</td>
+                <td>${escapeHtml(item.email)}</td>
+                <td>${escapeHtml(item.company)}</td>
+                <td>${escapeHtml(item.position)}</td>
+                <td><span class="badge ${badgeClass}">${escapeHtml(item.emailStatus)}</span></td>
+                <td>
+                  <select onchange="handleStatusChange(${item.sheetRow}, this.value)">
+                    ${options}
+                  </select>
+                </td>
+              </tr>`;
+          })
+          .join("");
+      }
+
+      function handleSend() {
+        const btn = document.getElementById("sendBtn");
+        const rawEmails = document.getElementById("rawEmails").value;
+        const position = document.getElementById("position").value;
+        const subject = document.getElementById("subject").value;
+        const body = document.getElementById("body").value;
+
+        btn.disabled = true;
+        btn.textContent = "Sending...";
+        hideAlert();
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            btn.disabled = false;
+            btn.textContent = "Send Applications";
+            renderBatchResult(res.summary);
+            renderStats(res.stats);
+            renderHistory(res.recentApplications || []);
+            document.getElementById("rawEmails").value = "";
+            showAlert(`Done! Sent ${res.summary.sent} application(s).`, false);
+          })
+          .withFailureHandler((err) => {
+            btn.disabled = false;
+            btn.textContent = "Send Applications";
+            showAlert(err.message, true);
+          })
+          .sendApplications({ rawEmails, position, subject, body });
+      }
+
+      function renderBatchResult(summary) {
+        document.getElementById("resultCard").classList.remove("hidden");
+        document.getElementById("batchSummaryStats").innerHTML = `
+          <div class="stat-card"><div class="stat-label">Entered</div><div class="stat-val">${summary.totalEntered}</div></div>
+          <div class="stat-card"><div class="stat-label">Sent</div><div class="stat-val" style="color:#166534;">${summary.sent}</div></div>
+          <div class="stat-card"><div class="stat-label">Duplicate Skipped</div><div class="stat-val" style="color:#854d0e;">${summary.duplicateSkipped}</div></div>
+          <div class="stat-card"><div class="stat-label">Failed / Invalid</div><div class="stat-val" style="color:#991b1b;">${summary.failed + summary.invalid}</div></div>
+        `;
+
+        document.getElementById("batchResultBody").innerHTML = summary.details
+          .map((d) => {
+            const cls =
+              d.status === "Sent" ? "badge-sent" : d.status === "Duplicate" ? "badge-dup" : "badge-err";
+            return `
+              <tr>
+                <td>${escapeHtml(d.email)}</td>
+                <td>${escapeHtml(d.company)}</td>
+                <td><span class="badge ${cls}">${escapeHtml(d.status)}</span></td>
+                <td>${escapeHtml(d.reason)}</td>
+              </tr>`;
+          })
+          .join("");
+      }
+
+      function handleStatusChange(sheetRow, newStatus) {
+        google.script.run
+          .withSuccessHandler((res) => {
+            renderStats(res.stats);
+            showAlert("Application status updated.", false);
+          })
+          .withFailureHandler((err) => showAlert(err.message, true))
+          .updateApplicationStatus(sheetRow, newStatus);
+      }
+
+      function handleSaveSettings() {
+        const btn = document.getElementById("saveSettingsBtn");
+        btn.disabled = true;
+        btn.textContent = "Saving...";
+
+        const payload = {
+          "Candidate Name": document.getElementById("setCandidateName").value,
+          "Default Position": document.getElementById("setDefaultPosition").value,
+          "Resume File ID": document.getElementById("setResumeId").value.trim(),
+          "Duplicate Cooldown Days": document.getElementById("setCooldownDays").value,
+          "Follow-up Reminder Days": document.getElementById("setFollowupDays").value,
+          "Daily Limit": document.getElementById("setDailyLimit").value,
+          "Default Subject": document.getElementById("setDefaultSubject").value,
+          "Default Body": document.getElementById("setDefaultBody").value,
+        };
+
+        google.script.run
+          .withSuccessHandler((res) => {
+            btn.disabled = false;
+            btn.textContent = "Save Settings";
+            updateResumeLabel(res.resumeInfo);
+            document.getElementById("position").value = payload["Default Position"];
+            document.getElementById("subject").value = payload["Default Subject"];
+            document.getElementById("body").value = payload["Default Body"];
+            showAlert("Settings saved to Google Sheets!", false);
+          })
+          .withFailureHandler((err) => {
+            btn.disabled = false;
+            btn.textContent = "Save Settings";
+            showAlert(err.message, true);
+          })
+          .saveSettings(payload);
+      }
+
+      function switchTab(tabName, btnEl) {
+        ["send", "history", "settings"].forEach((t) => {
+          document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
+        });
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btnEl.classList.add("active");
+      }
+
+      function showAlert(msg, isError) {
+        const el = document.getElementById("globalAlert");
+        el.textContent = msg;
+        el.className = "alert " + (isError ? "alert-error" : "alert-success");
+      }
+
+      function hideAlert() {
+        document.getElementById("globalAlert").className = "alert hidden";
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+    </script>
+  </body>
+</html>

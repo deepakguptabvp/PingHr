@@ -1,0 +1,204 @@
+import { useEffect, useState } from "react";
+import { Header } from "./components/layout/Header";
+import { TabNavigation } from "./components/layout/TabNavigation";
+import { AlertBanner } from "./components/ui/AlertBanner";
+import { AnalyticsTab } from "./features/dashboard/AnalyticsTab";
+import { HistoryTab } from "./features/history/HistoryTab";
+import { RecruitersTab } from "./features/recruiters/RecruitersTab";
+import { SendApplicationsTab } from "./features/send/SendApplicationsTab";
+import { SettingsTab } from "./features/settings/SettingsTab";
+import {
+  fetchBootstrap,
+  saveSettings,
+  sendApplications,
+  updateApplicationStatus,
+  uploadResumePdf,
+} from "./services/api";
+import type {
+  AlertState,
+  ApplicationItem,
+  BatchSummary,
+  DashboardStats,
+  RecruiterItem,
+  Settings,
+  TabId,
+} from "./types";
+
+export default function App() {
+  const [tab, setTab] = useState<TabId>("send");
+  const [loading, setLoading] = useState(true);
+  const [alert, setAlert] = useState<AlertState | null>(null);
+
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [applications, setApplications] = useState<ApplicationItem[]>([]);
+  const [recruiters, setRecruiters] = useState<RecruiterItem[]>([]);
+
+  const [position, setPosition] = useState("");
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [sending, setSending] = useState(false);
+  const [batchSummary, setBatchSummary] = useState<BatchSummary | null>(null);
+
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [uploadingResume, setUploadingResume] = useState(false);
+
+  useEffect(() => {
+    fetchBootstrap()
+      .then((data) => {
+        setSettings(data.settings);
+        setStats(data.stats);
+        setApplications(data.applications || []);
+        setRecruiters(data.recruiters || []);
+        setPosition(data.settings.defaultPosition || "");
+        setSubject(data.settings.defaultSubject || "");
+        setBody(data.settings.defaultBody || "");
+      })
+      .catch((err) =>
+        setAlert({
+          msg: err instanceof Error ? err.message : "Could not load data",
+          isError: true,
+        })
+      )
+      .finally(() => setLoading(false));
+  }, []);
+
+  async function handleSend(rawEmails: string): Promise<boolean> {
+    setSending(true);
+    setAlert(null);
+    try {
+      const data = await sendApplications({ rawEmails, position, subject, body });
+      setBatchSummary(data.summary);
+      setStats(data.stats);
+      setApplications(data.applications || []);
+      setRecruiters(data.recruiters || []);
+      setAlert({
+        msg: `Processed ${data.summary.totalEntered} email(s): ${data.summary.sent} sent.`,
+        isError: false,
+      });
+      return true;
+    } catch (err) {
+      setAlert({
+        msg: err instanceof Error ? err.message : "Send error",
+        isError: true,
+      });
+      return false;
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleStatusChange(id: string, appStatus: string) {
+    try {
+      const data = await updateApplicationStatus(id, appStatus);
+      setApplications((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, appStatus } : a))
+      );
+      setStats(data.stats);
+      setAlert({ msg: "Application status updated.", isError: false });
+    } catch (err) {
+      setAlert({
+        msg: err instanceof Error ? err.message : "Update failed",
+        isError: true,
+      });
+    }
+  }
+
+  async function handleSaveSettings(updated: Settings) {
+    setSavingSettings(true);
+    setAlert(null);
+    try {
+      const data = await saveSettings(updated);
+      setSettings(data.settings);
+      setStats(data.stats);
+      setPosition(data.settings.defaultPosition);
+      setSubject(data.settings.defaultSubject);
+      setBody(data.settings.defaultBody);
+      setAlert({ msg: "Settings saved!", isError: false });
+    } catch (err) {
+      setAlert({
+        msg: err instanceof Error ? err.message : "Save failed",
+        isError: true,
+      });
+    } finally {
+      setSavingSettings(false);
+    }
+  }
+
+  async function handleResumeUpload(file: File | undefined) {
+    if (!file) return;
+    setUploadingResume(true);
+    setAlert(null);
+    try {
+      const data = await uploadResumePdf(file);
+      setSettings((prev) =>
+        prev ? { ...prev, resumeFileName: data.resumeFileName } : prev
+      );
+      setAlert({
+        msg: `Resume uploaded: ${data.resumeFileName}`,
+        isError: false,
+      });
+    } catch (err) {
+      setAlert({
+        msg: err instanceof Error ? err.message : "Upload failed",
+        isError: true,
+      });
+    } finally {
+      setUploadingResume(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-slate-500 font-medium">
+        Loading PingHR Phase 2...
+      </div>
+    );
+  }
+
+  return (
+    <div className="app-wallpaper min-h-screen text-slate-900">
+      <div className="max-w-6xl mx-auto px-4 py-6">
+        <Header stats={stats} />
+        <TabNavigation activeTab={tab} onChange={setTab} />
+        <AlertBanner alert={alert} />
+
+        {tab === "send" && (
+          <SendApplicationsTab
+            settings={settings}
+            position={position}
+            subject={subject}
+            body={body}
+            sending={sending}
+            batchSummary={batchSummary}
+            onPositionChange={setPosition}
+            onSubjectChange={setSubject}
+            onBodyChange={setBody}
+            onSend={handleSend}
+          />
+        )}
+
+        {tab === "dashboard" && stats && <AnalyticsTab stats={stats} />}
+
+        {tab === "history" && (
+          <HistoryTab
+            applications={applications}
+            onStatusChange={handleStatusChange}
+          />
+        )}
+
+        {tab === "recruiters" && <RecruitersTab recruiters={recruiters} />}
+
+        {tab === "settings" && settings && (
+          <SettingsTab
+            settings={settings}
+            saving={savingSettings}
+            uploadingResume={uploadingResume}
+            onSave={handleSaveSettings}
+            onUploadResume={handleResumeUpload}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
