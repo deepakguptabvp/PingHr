@@ -34,9 +34,11 @@ export function Header({
       <header className="bg-white/95 dark:bg-slate-800/75 backdrop-blur-xl border border-white dark:border-slate-700/70 rounded-2xl px-5 py-3.5 shadow-lg shadow-indigo-950/5 dark:shadow-black/20 mb-4 flex flex-wrap items-center justify-between gap-4">
         {/* Brand */}
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white font-extrabold flex items-center justify-center text-lg shadow-md shadow-violet-500/25">
-            P
-          </div>
+          <img
+            src="/favicon.svg"
+            alt="PingHR Logo"
+            className="w-10 h-10 rounded-xl shadow-md shadow-violet-500/25"
+          />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">

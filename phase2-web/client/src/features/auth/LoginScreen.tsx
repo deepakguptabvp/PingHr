@@ -23,29 +23,30 @@ export function LoginScreen({
     <div className="app-wallpaper min-h-screen flex items-center justify-center px-4 py-10 text-slate-900 dark:text-slate-100">
       <AlertBanner alert={alert} />
 
-      <div className="fixed top-5 right-5 z-40">
-        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
-      </div>
-
       <div className="w-full max-w-md bg-white/95 dark:bg-slate-800/80 backdrop-blur-xl border border-white dark:border-slate-700/80 rounded-3xl p-8 shadow-2xl shadow-indigo-950/10 dark:shadow-black/30">
-        <div className="flex items-center gap-3.5 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white font-extrabold flex items-center justify-center text-2xl shadow-md shadow-violet-500/25">
-            P
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-extrabold tracking-tight dark:text-white">
-                Ping
-                <span className="text-violet-600 dark:text-violet-400">HR</span>
-              </h1>
-              <span className="text-[11px] font-bold bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 px-2 py-0.5 rounded-full">
-                v2.0
-              </span>
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/favicon.svg"
+              alt="PingHR Logo"
+              className="w-12 h-12 rounded-2xl shadow-md shadow-violet-500/25"
+            />
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-2xl font-extrabold tracking-tight dark:text-white">
+                  Ping
+                  <span className="text-violet-600 dark:text-violet-400">HR</span>
+                </h1>
+                <span className="text-[11px] font-bold bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 px-2 py-0.5 rounded-full">
+                  v2.0
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Smart Job Application Automation
+              </p>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Smart Job Application Automation
-            </p>
           </div>
+          <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         </div>
 
         <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">

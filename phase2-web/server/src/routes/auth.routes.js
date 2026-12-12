@@ -40,7 +40,8 @@ router.get("/google/callback", async (req, res) => {
     res.redirect(ENV.CLIENT_URL);
   } catch (err) {
     console.error("Google OAuth callback error:", err);
-    res.redirect(`${ENV.CLIENT_URL}?authError=oauth_failed`);
+    const reason = encodeURIComponent(err?.message || "oauth_failed");
+    res.redirect(`${ENV.CLIENT_URL}?authError=${reason}`);
   }
 });
 
