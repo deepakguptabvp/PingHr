@@ -56,6 +56,12 @@ export default function App() {
   );
 
   useEffect(() => {
+    if (!alert) return;
+    const timer = setTimeout(() => setAlert(null), 5000);
+    return () => clearTimeout(timer);
+  }, [alert]);
+
+  useEffect(() => {
     fetchAuthMe()
       .then((auth) => {
         setGoogleAuthConfigured(auth.googleAuthConfigured);
@@ -86,13 +92,21 @@ export default function App() {
   }, []);
 
   async function handleLogout() {
-    await logoutUser();
-    setUser(null);
-    setSettings(null);
-    setStats(null);
-    setApplications([]);
-    setRecruiters([]);
-    setBatchSummary(null);
+    try {
+      await logoutUser();
+      setUser(null);
+      setSettings(null);
+      setStats(null);
+      setApplications([]);
+      setRecruiters([]);
+      setBatchSummary(null);
+      setAlert({ msg: "Logged out successfully.", isError: false });
+    } catch (err) {
+      setAlert({
+        msg: err instanceof Error ? err.message : "Logout failed",
+        isError: true,
+      });
+    }
   }
 
   async function handleSend(rawEmails: string): Promise<boolean> {
@@ -193,6 +207,7 @@ export default function App() {
       <LoginScreen
         googleAuthConfigured={googleAuthConfigured}
         authError={authError}
+        alert={alert}
       />
     );
   }
@@ -232,6 +247,8 @@ export default function App() {
 
         {tab === "settings" && settings && (
           <SettingsTab
+            user={user}
+            gmailConnected={Boolean(stats?.gmailConnected)}
             settings={settings}
             saving={savingSettings}
             uploadingResume={uploadingResume}

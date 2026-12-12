@@ -6,9 +6,9 @@ import { ENV } from "../config/env.js";
 export function createDefaultSettings(candidateName = "Candidate") {
   return {
     candidateName,
-    defaultPosition: "Software Developer",
+    defaultPosition: "Frontend Developer",
     defaultSubject: "Application for {{position}} | " + candidateName,
-    defaultBody: `Dear Hiring Team,\n\nI am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.\n\n**Quick Profile Summary:**\n• **Position / Role:** {{position}}\n• **Experience:** Add your experience\n• **Core Skills:** Add your primary tech stack\n\nPlease find my resume attached for your consideration. I would welcome the opportunity to discuss how my skills align with your team.\n\n**Thanks & Regards**\n${candidateName}`,
+    defaultBody: `Dear Hiring Team,\n\nI am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.\n\nCurrently, I am working with **CETPA Infotech (Govt. Client: DFCCIL)**, where I have contributed to enterprise-level web applications—building scalable UI components, role-based dashboards, REST API integrations, and centralized state management. One of my key accomplishments is the **digital transformation of the Leave Travel Concession (LTC) process**, replacing traditional paperwork with a production-ready web application serving **5,000+ users**.\n\n**Quick Profile Summary:**\n• **Position / Role:** Frontend / MERN Stack Developer\n• **Total Experience:** 3.6 Years\n• **Frontend:** React.js, Next.js, TypeScript, JavaScript, Redux Toolkit, Tailwind CSS\n• **Backend & Integration:** Node.js, Express.js, MongoDB, REST API Integration\n• **Tools & AI:** Git, GitHub, Figma, Cursor, ChatGPT, Antigravity\n\nAs our client assignment is concluding due to organizational contractual changes, I am actively exploring full-time opportunities where I can leverage my technical expertise to build impactful frontend and full-stack applications.\n\nPlease find my resume attached for your consideration. I would welcome the opportunity to discuss how my skills align with your team.\n\n**Thanks & Regards**\nDeepak Gupta`,
     cooldownDays: 30,
     followupDays: 7,
     dailyLimit: 50,
