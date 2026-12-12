@@ -1,4 +1,6 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
+import mongoose from "mongoose";
 import { ENV } from "../config/env.js";
 
 export function createDefaultSettings(candidateName = "Candidate") {
@@ -11,28 +13,102 @@ export function createDefaultSettings(candidateName = "Candidate") {
     followupDays: 7,
     dailyLimit: 50,
     resumeFileName: "",
-    resumeFilePath: "",
+    resumeBase64: "",
   };
 }
 
-const EMPTY_DB = {
-  users: [],
-  settingsByUser: {},
-  applications: [],
-  recruiters: [],
-};
+/* -------------------- Mongoose Schemas -------------------- */
 
-function ensureDb() {
+const userSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true, index: true },
+  email: { type: String, required: true, unique: true, index: true },
+  name: String,
+  picture: String,
+  refreshToken: String,
+  createdAt: String,
+});
+
+const settingsSchema = new mongoose.Schema({
+  userId: { type: String, required: true, unique: true, index: true },
+  candidateName: String,
+  defaultPosition: String,
+  defaultSubject: String,
+  defaultBody: String,
+  cooldownDays: Number,
+  followupDays: Number,
+  dailyLimit: Number,
+  resumeFileName: String,
+  resumeBase64: String,
+});
+
+const applicationSchema = new mongoose.Schema({
+  id: { type: String, required: true, unique: true, index: true },
+  userId: { type: String, required: true, index: true },
+  date: String,
+  timestamp: String,
+  email: String,
+  company: String,
+  position: String,
+  subject: String,
+  emailStatus: String,
+  appStatus: String,
+  followupDate: String,
+  notes: String,
+});
+
+const recruiterSchema = new mongoose.Schema({
+  userId: { type: String, required: true, index: true },
+  email: { type: String, required: true },
+  company: String,
+  firstApplied: String,
+  lastApplied: String,
+  totalApplications: Number,
+  lastStatus: String,
+});
+recruiterSchema.index({ userId: 1, email: 1 }, { unique: true });
+
+const UserModel = mongoose.models.User || mongoose.model("User", userSchema);
+const SettingsModel =
+  mongoose.models.Settings || mongoose.model("Settings", settingsSchema);
+const ApplicationModel =
+  mongoose.models.Application ||
+  mongoose.model("Application", applicationSchema);
+const RecruiterModel =
+  mongoose.models.Recruiter || mongoose.model("Recruiter", recruiterSchema);
+
+let mongoConnectPromise = null;
+
+export async function ensureDbReady() {
+  if (!ENV.MONGODB_URI) return;
+  if (mongoose.connection.readyState === 1) return;
+  if (!mongoConnectPromise) {
+    mongoConnectPromise = mongoose
+      .connect(ENV.MONGODB_URI, { bufferCommands: false })
+      .catch((err) => {
+        mongoConnectPromise = null;
+        throw err;
+      });
+  }
+  await mongoConnectPromise;
+}
+
+/* -------------------- Local JSON Fallback -------------------- */
+
+function readLocalDb() {
   if (!fs.existsSync(ENV.DATA_DIR)) {
     fs.mkdirSync(ENV.DATA_DIR, { recursive: true });
   }
   if (!fs.existsSync(ENV.DB_PATH)) {
-    fs.writeFileSync(ENV.DB_PATH, JSON.stringify(EMPTY_DB, null, 2), "utf8");
+    fs.writeFileSync(
+      ENV.DB_PATH,
+      JSON.stringify(
+        { users: [], settingsByUser: {}, applications: [], recruiters: [] },
+        null,
+        2
+      ),
+      "utf8"
+    );
   }
-}
-
-export function readDb() {
-  ensureDb();
   const parsed = JSON.parse(fs.readFileSync(ENV.DB_PATH, "utf8"));
   return {
     users: Array.isArray(parsed.users) ? parsed.users : [],
@@ -45,15 +121,272 @@ export function readDb() {
   };
 }
 
-export function writeDb(db) {
-  ensureDb();
+function writeLocalDb(db) {
+  if (!fs.existsSync(ENV.DATA_DIR)) {
+    fs.mkdirSync(ENV.DATA_DIR, { recursive: true });
+  }
   fs.writeFileSync(ENV.DB_PATH, JSON.stringify(db, null, 2), "utf8");
 }
 
-export function getUserSettings(db, user) {
-  const existing = db.settingsByUser[user.id];
+function sanitizeSettings(raw, candidateName) {
+  const merged = { ...createDefaultSettings(candidateName), ...(raw || {}) };
   return {
-    ...createDefaultSettings(user.name || "Candidate"),
-    ...(existing || {}),
+    candidateName: merged.candidateName,
+    defaultPosition: merged.defaultPosition,
+    defaultSubject: merged.defaultSubject,
+    defaultBody: merged.defaultBody,
+    cooldownDays: merged.cooldownDays,
+    followupDays: merged.followupDays,
+    dailyLimit: merged.dailyLimit,
+    resumeFileName: merged.resumeFileName || "",
+    resumeFilePath: "",
   };
+}
+
+/* -------------------- Unified Repository API -------------------- */
+
+export async function findUserById(userId) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    return UserModel.findOne({ id: userId }).lean();
+  }
+  return readLocalDb().users.find((u) => u.id === userId) || null;
+}
+
+export async function upsertGoogleUser({ email, name, picture, refreshToken }) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    let user = await UserModel.findOne({ email });
+    if (user) {
+      user.name = name || user.name;
+      user.picture = picture || user.picture;
+      if (refreshToken) user.refreshToken = refreshToken;
+      await user.save();
+      return user.toObject();
+    }
+    const created = await UserModel.create({
+      id: crypto.randomUUID(),
+      email,
+      name: name || email.split("@")[0],
+      picture: picture || "",
+      refreshToken: refreshToken || "",
+      createdAt: new Date().toISOString(),
+    });
+    await SettingsModel.create({
+      userId: created.id,
+      ...createDefaultSettings(created.name),
+    });
+    return created.toObject();
+  }
+
+  const db = readLocalDb();
+  let user = db.users.find((u) => u.email === email);
+  if (user) {
+    user.name = name || user.name;
+    user.picture = picture || user.picture;
+    if (refreshToken) user.refreshToken = refreshToken;
+  } else {
+    user = {
+      id: crypto.randomUUID(),
+      email,
+      name: name || email.split("@")[0],
+      picture: picture || "",
+      refreshToken: refreshToken || "",
+      createdAt: new Date().toISOString(),
+    };
+    db.users.push(user);
+    db.settingsByUser[user.id] = createDefaultSettings(user.name);
+  }
+  writeLocalDb(db);
+  return user;
+}
+
+export async function getUserSettings(user) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    const doc = await SettingsModel.findOne({ userId: user.id }).lean();
+    return sanitizeSettings(doc, user.name);
+  }
+  const db = readLocalDb();
+  return sanitizeSettings(db.settingsByUser[user.id], user.name);
+}
+
+export async function getUserResumeForMail(user) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    const doc = await SettingsModel.findOne({ userId: user.id }).lean();
+    return {
+      resumeFileName: doc?.resumeFileName || "",
+      resumeBase64: doc?.resumeBase64 || "",
+    };
+  }
+  const db = readLocalDb();
+  const s = db.settingsByUser[user.id] || {};
+  let resumeBase64 = s.resumeBase64 || "";
+  if (!resumeBase64 && s.resumeFilePath && fs.existsSync(s.resumeFilePath)) {
+    resumeBase64 = fs.readFileSync(s.resumeFilePath).toString("base64");
+  }
+  return {
+    resumeFileName: s.resumeFileName || "",
+    resumeBase64,
+  };
+}
+
+export async function saveUserSettings(user, updates) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    const existing = await SettingsModel.findOne({ userId: user.id }).lean();
+    const merged = {
+      ...createDefaultSettings(user.name),
+      ...(existing || {}),
+      ...updates,
+      userId: user.id,
+    };
+    await SettingsModel.findOneAndUpdate(
+      { userId: user.id },
+      { $set: merged },
+      { upsert: true, new: true }
+    );
+    return sanitizeSettings(merged, user.name);
+  }
+
+  const db = readLocalDb();
+  const merged = {
+    ...createDefaultSettings(user.name),
+    ...(db.settingsByUser[user.id] || {}),
+    ...updates,
+  };
+  db.settingsByUser[user.id] = merged;
+  writeLocalDb(db);
+  return sanitizeSettings(merged, user.name);
+}
+
+export async function saveUserResume(user, { fileName, base64 }) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    const existing = await SettingsModel.findOne({ userId: user.id }).lean();
+    const merged = {
+      ...createDefaultSettings(user.name),
+      ...(existing || {}),
+      userId: user.id,
+      resumeFileName: fileName,
+      resumeBase64: base64,
+    };
+    await SettingsModel.findOneAndUpdate(
+      { userId: user.id },
+      { $set: merged },
+      { upsert: true }
+    );
+    return { resumeFileName: fileName };
+  }
+
+  const db = readLocalDb();
+  const current = db.settingsByUser[user.id] || createDefaultSettings(user.name);
+  db.settingsByUser[user.id] = {
+    ...current,
+    resumeFileName: fileName,
+    resumeBase64: base64,
+  };
+  writeLocalDb(db);
+  return { resumeFileName: fileName };
+}
+
+export async function getUserApplications(userId) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    const docs = await ApplicationModel.find({ userId }).lean();
+    return docs.reverse();
+  }
+  return readLocalDb()
+    .applications.filter((a) => a.userId === userId)
+    .reverse();
+}
+
+export async function createApplication(doc) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    await ApplicationModel.create(doc);
+    return;
+  }
+  const db = readLocalDb();
+  db.applications.push(doc);
+  writeLocalDb(db);
+}
+
+export async function updateApplicationStatusById(userId, id, appStatus) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    const updated = await ApplicationModel.findOneAndUpdate(
+      { id, userId },
+      { $set: { appStatus } },
+      { new: true }
+    ).lean();
+    if (!updated) return null;
+    await RecruiterModel.findOneAndUpdate(
+      { userId, email: updated.email },
+      { $set: { lastStatus: appStatus } }
+    );
+    return updated;
+  }
+
+  const db = readLocalDb();
+  const appItem = db.applications.find(
+    (a) => a.id === id && a.userId === userId
+  );
+  if (!appItem) return null;
+  appItem.appStatus = appStatus;
+  const rec = db.recruiters.find(
+    (r) => r.userId === userId && r.email === appItem.email
+  );
+  if (rec) rec.lastStatus = appStatus;
+  writeLocalDb(db);
+  return appItem;
+}
+
+export async function getUserRecruiters(userId) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    const docs = await RecruiterModel.find({ userId }).lean();
+    return docs.reverse();
+  }
+  return readLocalDb()
+    .recruiters.filter((r) => r.userId === userId)
+    .reverse();
+}
+
+export async function upsertRecruiter(userId, email, company, today) {
+  await ensureDbReady();
+  if (ENV.MONGODB_URI) {
+    await RecruiterModel.findOneAndUpdate(
+      { userId, email },
+      {
+        $set: { company, lastApplied: today, lastStatus: "Applied" },
+        $setOnInsert: { firstApplied: today },
+        $inc: { totalApplications: 1 },
+      },
+      { upsert: true }
+    );
+    return;
+  }
+
+  const db = readLocalDb();
+  const existing = db.recruiters.find(
+    (r) => r.userId === userId && r.email === email
+  );
+  if (existing) {
+    existing.lastApplied = today;
+    existing.totalApplications += 1;
+    existing.lastStatus = "Applied";
+  } else {
+    db.recruiters.push({
+      userId,
+      email,
+      company,
+      firstApplied: today,
+      lastApplied: today,
+      totalApplications: 1,
+      lastStatus: "Applied",
+    });
+  }
+  writeLocalDb(db);
 }

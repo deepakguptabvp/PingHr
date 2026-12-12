@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import { google } from "googleapis";
 import { isGoogleAuthConfigured } from "../config/env.js";
 import { formatHtmlBody } from "../utils/email.js";
@@ -10,12 +9,12 @@ function buildRawMimeMessage({
   subject,
   text,
   html,
-  resumeFilePath,
+  resumeBase64,
   resumeFileName,
 }) {
   const mixedBoundary = `pinghr_mixed_${Date.now()}`;
   const altBoundary = `pinghr_alt_${Date.now()}`;
-  const hasAttachment = Boolean(resumeFilePath && fs.existsSync(resumeFilePath));
+  const hasAttachment = Boolean(resumeBase64);
 
   const lines = [
     `From: ${from}`,
@@ -47,7 +46,6 @@ function buildRawMimeMessage({
   lines.push(`--${altBoundary}--`);
 
   if (hasAttachment) {
-    const fileBytes = fs.readFileSync(resumeFilePath).toString("base64");
     const safeFileName = (resumeFileName || "Resume.pdf").replace(/"/g, "");
     lines.push("");
     lines.push(`--${mixedBoundary}`);
@@ -57,7 +55,7 @@ function buildRawMimeMessage({
     );
     lines.push("Content-Transfer-Encoding: base64");
     lines.push("");
-    lines.push(fileBytes);
+    lines.push(resumeBase64);
     lines.push("");
     lines.push(`--${mixedBoundary}--`);
   }
@@ -75,7 +73,7 @@ export async function sendMail({
   subject,
   body,
   senderName,
-  resumeFilePath,
+  resumeBase64,
   resumeFileName,
 }) {
   const html = formatHtmlBody(body);
@@ -95,7 +93,7 @@ export async function sendMail({
     subject,
     text,
     html,
-    resumeFilePath,
+    resumeBase64,
     resumeFileName,
   });
 

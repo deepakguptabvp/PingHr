@@ -1,16 +1,22 @@
 import { isGoogleAuthConfigured } from "../config/env.js";
-import { getUserSettings } from "../repositories/db.repository.js";
+import {
+  getUserApplications,
+  getUserRecruiters,
+  getUserSettings,
+} from "../repositories/db.repository.js";
 import { todayIsoDate } from "../utils/email.js";
 
-export function computeStats(db, user) {
+export async function computeStats(user) {
   const today = todayIsoDate();
   const nowMs = Date.now();
-  const weekAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  const weekAgoMs = nowMs - 7 * 86_400_000;
   const monthPrefix = today.slice(0, 7);
 
-  const userApps = db.applications.filter((a) => a.userId === user.id);
-  const userRecruiters = db.recruiters.filter((r) => r.userId === user.id);
-  const settings = getUserSettings(db, user);
+  const [userApps, userRecruiters, settings] = await Promise.all([
+    getUserApplications(user.id),
+    getUserRecruiters(user.id),
+    getUserSettings(user),
+  ]);
 
   let appliedToday = 0;
   let appliedWeek = 0;

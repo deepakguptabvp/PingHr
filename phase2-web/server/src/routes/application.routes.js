@@ -18,9 +18,9 @@ router.post("/send", async (req, res, next) => {
   }
 });
 
-router.patch("/:id/status", (req, res, next) => {
+router.patch("/:id/status", async (req, res, next) => {
   try {
-    const result = updateApplicationStatus(
+    const result = await updateApplicationStatus(
       req.user,
       req.params.id,
       req.body?.appStatus

@@ -1,7 +1,7 @@
 import { ENV } from "../config/env.js";
 import { findUserById, verifySessionToken } from "../services/auth.service.js";
 
-export function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const token = req.cookies?.[ENV.SESSION_COOKIE_NAME];
   if (!token) {
     return res.status(401).json({ error: "Authentication required." });
@@ -9,9 +9,11 @@ export function requireAuth(req, res, next) {
 
   try {
     const payload = verifySessionToken(token);
-    const user = findUserById(payload.sub);
+    const user = await findUserById(payload.sub);
     if (!user) {
-      return res.status(401).json({ error: "Session expired. Please login again." });
+      return res
+        .status(401)
+        .json({ error: "Session expired. Please login again." });
     }
     req.user = user;
     next();

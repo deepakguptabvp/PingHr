@@ -1,9 +1,12 @@
 import crypto from "node:crypto";
-import fs from "node:fs";
 import {
+  createApplication,
+  getUserApplications,
+  getUserRecruiters,
+  getUserResumeForMail,
   getUserSettings,
-  readDb,
-  writeDb,
+  updateApplicationStatusById,
+  upsertRecruiter,
 } from "../repositories/db.repository.js";
 import {
   applyTemplate,
@@ -29,28 +32,10 @@ function buildRecentEmailMap(applications, cooldownDays) {
   return recentMap;
 }
 
-function upsertRecruiter(recruiters, userId, email, company, today) {
-  const existing = recruiters.find(
-    (r) => r.userId === userId && r.email === email
-  );
-  if (existing) {
-    existing.lastApplied = today;
-    existing.totalApplications += 1;
-    existing.lastStatus = "Applied";
-  } else {
-    recruiters.push({
-      userId,
-      email,
-      company,
-      firstApplied: today,
-      lastApplied: today,
-      totalApplications: 1,
-      lastStatus: "Applied",
-    });
-  }
-}
-
-export async function processBatchSend(user, { rawEmails, position, subject, body }) {
+export async function processBatchSend(
+  user,
+  { rawEmails, position, subject, body }
+) {
   const tokens = parseEmailTokens(rawEmails);
   if (tokens.length === 0) {
     const err = new Error("Please enter at least one recruiter email address.");
@@ -58,9 +43,11 @@ export async function processBatchSend(user, { rawEmails, position, subject, bod
     throw err;
   }
 
-  const db = readDb();
-  const settings = getUserSettings(db, user);
-  const userApps = db.applications.filter((a) => a.userId === user.id);
+  const [settings, userApps, resumeData] = await Promise.all([
+    getUserSettings(user),
+    getUserApplications(user.id),
+    getUserResumeForMail(user),
+  ]);
 
   const finalPosition =
     String(position || "").trim() || settings.defaultPosition;
@@ -119,7 +106,7 @@ export async function processBatchSend(user, { rawEmails, position, subject, bod
 
     if (recentMap[email]) {
       summary.duplicateSkipped++;
-      db.applications.push({
+      await createApplication({
         id: crypto.randomUUID(),
         userId: user.id,
         date: today,
@@ -165,23 +152,18 @@ export async function processBatchSend(user, { rawEmails, position, subject, bod
     });
 
     try {
-      const resumePath =
-        settings.resumeFilePath && fs.existsSync(settings.resumeFilePath)
-          ? settings.resumeFilePath
-          : "";
-
       const result = await sendMail({
         user,
         to: email,
         subject: finalSubject,
         body: finalBody,
         senderName: settings.candidateName,
-        resumeFilePath: resumePath,
-        resumeFileName: settings.resumeFileName,
+        resumeBase64: resumeData.resumeBase64,
+        resumeFileName: resumeData.resumeFileName,
       });
 
       summary.sent++;
-      db.applications.push({
+      await createApplication({
         id: crypto.randomUUID(),
         userId: user.id,
         date: today,
@@ -196,12 +178,12 @@ export async function processBatchSend(user, { rawEmails, position, subject, bod
         notes:
           result.mode === "dry-run"
             ? "Simulated (Gmail OAuth not connected)"
-            : settings.resumeFileName
-              ? `Attached ${settings.resumeFileName}`
+            : resumeData.resumeFileName
+              ? `Attached ${resumeData.resumeFileName}`
               : "Sent without attachment",
       });
 
-      upsertRecruiter(db.recruiters, user.id, email, company, today);
+      await upsertRecruiter(user.id, email, company, today);
 
       summary.details.push({
         email,
@@ -214,7 +196,7 @@ export async function processBatchSend(user, { rawEmails, position, subject, bod
       });
     } catch (err) {
       summary.failed++;
-      db.applications.push({
+      await createApplication({
         id: crypto.randomUUID(),
         userId: user.id,
         date: today,
@@ -237,20 +219,16 @@ export async function processBatchSend(user, { rawEmails, position, subject, bod
     }
   }
 
-  writeDb(db);
-  return {
-    summary,
-    stats: computeStats(db, user),
-    applications: db.applications
-      .filter((a) => a.userId === user.id)
-      .reverse(),
-    recruiters: db.recruiters
-      .filter((r) => r.userId === user.id)
-      .reverse(),
-  };
+  const [stats, applications, recruiters] = await Promise.all([
+    computeStats(user),
+    getUserApplications(user.id),
+    getUserRecruiters(user.id),
+  ]);
+
+  return { summary, stats, applications, recruiters };
 }
 
-export function updateApplicationStatus(user, id, appStatus) {
+export async function updateApplicationStatus(user, id, appStatus) {
   const cleanStatus = String(appStatus || "").trim();
   if (!cleanStatus) {
     const err = new Error("Status is required.");
@@ -258,22 +236,13 @@ export function updateApplicationStatus(user, id, appStatus) {
     throw err;
   }
 
-  const db = readDb();
-  const appItem = db.applications.find(
-    (a) => a.id === id && a.userId === user.id
-  );
-  if (!appItem) {
+  const updated = await updateApplicationStatusById(user.id, id, cleanStatus);
+  if (!updated) {
     const err = new Error("Application not found.");
     err.statusCode = 404;
     throw err;
   }
 
-  appItem.appStatus = cleanStatus;
-  const rec = db.recruiters.find(
-    (r) => r.userId === user.id && r.email === appItem.email
-  );
-  if (rec) rec.lastStatus = cleanStatus;
-
-  writeDb(db);
-  return { ok: true, stats: computeStats(db, user) };
+  const stats = await computeStats(user);
+  return { ok: true, stats };
 }

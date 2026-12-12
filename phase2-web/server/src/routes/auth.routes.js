@@ -14,7 +14,7 @@ router.get("/google", (_req, res) => {
   if (!isGoogleAuthConfigured()) {
     return res.status(500).json({
       error:
-        "Google OAuth is not configured. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in server/.env.",
+        "Google OAuth is not configured. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in environment variables.",
     });
   }
   res.redirect(getGoogleAuthUrl());
@@ -44,7 +44,7 @@ router.get("/google/callback", async (req, res) => {
   }
 });
 
-router.get("/me", (req, res) => {
+router.get("/me", async (req, res) => {
   const configured = isGoogleAuthConfigured();
   const token = req.cookies?.[ENV.SESSION_COOKIE_NAME];
   if (!token) {
@@ -57,7 +57,7 @@ router.get("/me", (req, res) => {
 
   try {
     const payload = verifySessionToken(token);
-    const user = findUserById(payload.sub);
+    const user = await findUserById(payload.sub);
     if (!user) {
       return res.json({
         authenticated: false,

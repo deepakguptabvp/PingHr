@@ -1,11 +1,9 @@
-import crypto from "node:crypto";
 import { google } from "googleapis";
 import jwt from "jsonwebtoken";
 import { ENV } from "../config/env.js";
 import {
-  createDefaultSettings,
-  readDb,
-  writeDb,
+  findUserById as findUserInRepo,
+  upsertGoogleUser,
 } from "../repositories/db.repository.js";
 
 const OAUTH_SCOPES = [
@@ -45,38 +43,18 @@ export async function handleGoogleCallback(code) {
     throw new Error("Could not read email from Google account.");
   }
 
-  const db = readDb();
-  let user = db.users.find((u) => u.email === email);
-
-  if (user) {
-    user.name = profile.name || user.name;
-    user.picture = profile.picture || user.picture;
-    if (tokens.refresh_token) {
-      user.refreshToken = tokens.refresh_token;
-    }
-  } else {
-    user = {
-      id: crypto.randomUUID(),
-      email,
-      name: profile.name || email.split("@")[0],
-      picture: profile.picture || "",
-      refreshToken: tokens.refresh_token || "",
-      createdAt: new Date().toISOString(),
-    };
-    db.users.push(user);
-    db.settingsByUser[user.id] = createDefaultSettings(user.name);
-  }
-
-  writeDb(db);
-  return user;
+  return upsertGoogleUser({
+    email,
+    name: profile.name || email.split("@")[0],
+    picture: profile.picture || "",
+    refreshToken: tokens.refresh_token || "",
+  });
 }
 
 export function signSessionToken(user) {
-  return jwt.sign(
-    { sub: user.id, email: user.email },
-    ENV.JWT_SECRET,
-    { expiresIn: "30d" }
-  );
+  return jwt.sign({ sub: user.id, email: user.email }, ENV.JWT_SECRET, {
+    expiresIn: "30d",
+  });
 }
 
 export function verifySessionToken(token) {
@@ -84,6 +62,5 @@ export function verifySessionToken(token) {
 }
 
 export function findUserById(userId) {
-  const db = readDb();
-  return db.users.find((u) => u.id === userId) || null;
+  return findUserInRepo(userId);
 }
