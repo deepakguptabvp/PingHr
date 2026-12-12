@@ -14,8 +14,8 @@ export function AlertBanner({ alert }: AlertBannerProps) {
         key={alert.msg}
         className={`animate-toast-down pointer-events-auto inline-flex items-center gap-2.5 w-fit max-w-[90vw] px-4 py-2.5 rounded-xl text-sm font-semibold shadow-lg backdrop-blur-md ${
           alert.isError
-            ? "bg-red-50/95 text-red-800 border border-red-200"
-            : "bg-emerald-50/95 text-emerald-800 border border-emerald-200"
+            ? "bg-red-50/95 dark:bg-red-950/90 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800/80"
+            : "bg-emerald-50/95 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/80"
         }`}
       >
         {alert.isError ? (

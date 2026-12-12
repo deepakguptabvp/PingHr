@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="pinghrGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="55%" stop-color="#4f46e5" />
+      <stop offset="100%" stop-color="#2563eb" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#pinghrGrad)" />
+  <path
+    d="M22 46V18h12.5c6.5 0 10.5 3.6 10.5 9.2 0 5.7-4 9.3-10.5 9.3H28.5V46H22zm6.5-15h5.4c3 0 4.6-1.4 4.6-3.8 0-2.4-1.6-3.7-4.6-3.7h-5.4V31z"
+    fill="#ffffff"
+  />
+  <circle cx="49" cy="15" r="4.5" fill="#34d399" />
+</svg>

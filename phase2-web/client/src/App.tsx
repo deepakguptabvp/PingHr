@@ -8,6 +8,7 @@ import { HistoryTab } from "./features/history/HistoryTab";
 import { RecruitersTab } from "./features/recruiters/RecruitersTab";
 import { SendApplicationsTab } from "./features/send/SendApplicationsTab";
 import { SettingsTab } from "./features/settings/SettingsTab";
+import { useTheme } from "./hooks/useTheme";
 import {
   fetchAuthMe,
   fetchBootstrap,
@@ -29,6 +30,7 @@ import type {
 } from "./types";
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
   const [authLoading, setAuthLoading] = useState(true);
   const [googleAuthConfigured, setGoogleAuthConfigured] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -196,7 +198,7 @@ export default function App() {
 
   if (authLoading || loading) {
     return (
-      <div className="app-wallpaper min-h-screen flex items-center justify-center text-slate-600 font-medium">
+      <div className="app-wallpaper min-h-screen flex items-center justify-center text-slate-600 dark:text-slate-300 font-medium">
         Loading PingHR Phase 2...
       </div>
     );
@@ -208,14 +210,22 @@ export default function App() {
         googleAuthConfigured={googleAuthConfigured}
         authError={authError}
         alert={alert}
+        theme={theme}
+        onToggleTheme={toggleTheme}
       />
     );
   }
 
   return (
-    <div className="app-wallpaper min-h-screen text-slate-900">
+    <div className="app-wallpaper min-h-screen text-slate-900 dark:text-slate-100">
       <div className="max-w-6xl mx-auto px-4 py-6">
-        <Header user={user} stats={stats} onLogout={handleLogout} />
+        <Header
+          user={user}
+          stats={stats}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onLogout={handleLogout}
+        />
         <TabNavigation activeTab={tab} onChange={setTab} />
         <AlertBanner alert={alert} />
 

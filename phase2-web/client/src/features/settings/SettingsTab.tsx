@@ -30,15 +30,15 @@ export function SettingsTab({
   }, [settings]);
 
   return (
-    <div className="bg-white/75 backdrop-blur-xl border border-white/80 rounded-2xl p-6 shadow-lg shadow-indigo-950/5 space-y-5">
+    <div className="bg-white/95 dark:bg-slate-800/75 backdrop-blur-xl border border-white dark:border-slate-700/70 rounded-2xl p-6 shadow-lg shadow-indigo-950/5 dark:shadow-black/20 space-y-5">
       {/* Connected Gmail Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-500/10 px-4 py-3">
         <div className="flex items-center gap-3">
           {user.picture ? (
             <img
               src={user.picture}
               alt={user.name}
-              className="w-9 h-9 rounded-xl object-cover ring-2 ring-emerald-200"
+              className="w-9 h-9 rounded-xl object-cover ring-2 ring-emerald-200 dark:ring-emerald-500/40"
             />
           ) : (
             <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center">
@@ -46,15 +46,19 @@ export function SettingsTab({
             </div>
           )}
           <div>
-            <p className="text-sm font-bold text-slate-900">{user.name}</p>
-            <p className="text-xs text-slate-600">{user.email}</p>
+            <p className="text-sm font-bold text-slate-900 dark:text-white">
+              {user.name}
+            </p>
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              {user.email}
+            </p>
           </div>
         </div>
         <span
           className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
             gmailConnected
-              ? "bg-emerald-100 text-emerald-800"
-              : "bg-amber-100 text-amber-800"
+              ? "bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300"
+              : "bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300"
           }`}
         >
           <MailCheck className="w-3.5 h-3.5" />
@@ -63,20 +67,20 @@ export function SettingsTab({
       </div>
 
       {/* Resume Upload */}
-      <div className="border border-dashed border-slate-300 rounded-xl p-4 bg-white/60 flex flex-wrap items-center justify-between gap-3">
+      <div className="border border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-4 bg-white/60 dark:bg-slate-950/40 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center">
+          <div className="w-9 h-9 rounded-xl bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 flex items-center justify-center">
             <FileText className="w-4 h-4" />
           </div>
           <div>
-            <p className="text-sm font-bold text-slate-800">
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
               Resume PDF Attachment
             </p>
-            <p className="text-xs text-slate-500 flex items-center gap-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1">
               {form.resumeFileName ? (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="font-semibold text-slate-700">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">
                     {form.resumeFileName}
                   </span>
                 </>
@@ -86,8 +90,8 @@ export function SettingsTab({
             </p>
           </div>
         </div>
-        <label className="inline-flex items-center gap-2 bg-white border border-slate-300 px-4 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-50 shadow-2xs cursor-pointer transition">
-          <Upload className="w-4 h-4 text-violet-600" />
+        <label className="inline-flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-4 py-2 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-2xs cursor-pointer transition">
+          <Upload className="w-4 h-4 text-violet-600 dark:text-violet-400" />
           {uploadingResume ? "Uploading..." : "Upload Resume PDF"}
           <input
             type="file"
@@ -100,7 +104,7 @@ export function SettingsTab({
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-sm font-semibold mb-1">
+          <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
             Candidate Name
           </label>
           <input
@@ -109,11 +113,11 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, candidateName: e.target.value })
             }
-            className="w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
         <div>
-          <label className="block text-sm font-semibold mb-1">
+          <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
             Default Position
           </label>
           <input
@@ -122,14 +126,14 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, defaultPosition: e.target.value })
             }
-            className="w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label className="block text-sm font-semibold mb-1">
+          <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
             Duplicate Cooldown (Days)
           </label>
           <input
@@ -139,11 +143,11 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, cooldownDays: Number(e.target.value) })
             }
-            className="w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
         <div>
-          <label className="block text-sm font-semibold mb-1">
+          <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
             Follow-up Reminder (Days)
           </label>
           <input
@@ -153,11 +157,11 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, followupDays: Number(e.target.value) })
             }
-            className="w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
         <div>
-          <label className="block text-sm font-semibold mb-1">
+          <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
             Daily Sending Limit
           </label>
           <input
@@ -167,13 +171,13 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, dailyLimit: Number(e.target.value) })
             }
-            className="w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
       </div>
 
       <div>
-        <label className="block text-sm font-semibold mb-1">
+        <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
           Default Subject Template
         </label>
         <input
@@ -182,19 +186,19 @@ export function SettingsTab({
           onChange={(e) =>
             setForm({ ...form, defaultSubject: e.target.value })
           }
-          className="w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-semibold mb-1">
+        <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
           Default Body Template
         </label>
         <textarea
           rows={8}
           value={form.defaultBody}
           onChange={(e) => setForm({ ...form, defaultBody: e.target.value })}
-          className="w-full rounded-xl border border-slate-200 bg-white/90 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2.5 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
         />
       </div>
 

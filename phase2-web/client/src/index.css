@@ -1,14 +1,9 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 .app-wallpaper {
   position: relative;
-  background:
-    radial-gradient(circle at 12% 18%, rgba(139, 92, 246, 0.28) 0%, transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.26) 0%, transparent 40%),
-    radial-gradient(circle at 75% 82%, rgba(236, 72, 153, 0.18) 0%, transparent 45%),
-    radial-gradient(circle at 20% 85%, rgba(99, 102, 241, 0.22) 0%, transparent 44%),
-    linear-gradient(135deg, #eef2ff 0%, #f5f3ff 45%, #ecfeff 100%);
-  background-attachment: fixed;
+  background-color: #f8fafc;
 }
 
 .app-wallpaper::before {
@@ -16,9 +11,26 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 900' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%237c3aed' stop-opacity='0.14'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4' stop-opacity='0.06'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g1)' d='M0,192 C240,280 480,80 720,180 C960,280 1200,120 1440,200 L1440,0 L0,0 Z'/%3E%3Cpath fill='url(%23g1)' d='M0,740 C320,640 600,840 920,730 C1180,640 1320,760 1440,700 L1440,900 L0,900 Z'/%3E%3C/svg%3E");
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.65), rgba(248, 250, 252, 0.62)),
+    url("/dark-bg.jpg");
   background-size: cover;
+  background-position: center;
+  filter: blur(1.5px) ;
+  transform: scale(1.04);
   z-index: 0;
+}
+
+.dark .app-wallpaper {
+  background-color: #111827;
+}
+
+.dark .app-wallpaper::before {
+  background-image:
+    linear-gradient(135deg, rgba(15, 23, 42, 0.25), rgba(30, 41, 59, 0.2)),
+    url("/dark-bg.jpg");
+  filter: blur(3px);
+  transform: scale(1.04);
 }
 
 .app-wallpaper > * {

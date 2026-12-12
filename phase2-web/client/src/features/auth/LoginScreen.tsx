@@ -1,67 +1,78 @@
 import { LogIn, MailCheck, ShieldCheck, Sparkles } from "lucide-react";
 import { AlertBanner } from "../../components/ui/AlertBanner";
+import { ThemeToggle } from "../../components/ui/ThemeToggle";
+import type { Theme } from "../../hooks/useTheme";
 import type { AlertState } from "../../types";
 
 interface LoginScreenProps {
   googleAuthConfigured: boolean;
   authError: string | null;
   alert?: AlertState | null;
+  theme: Theme;
+  onToggleTheme: () => void;
 }
 
 export function LoginScreen({
   googleAuthConfigured,
   authError,
   alert = null,
+  theme,
+  onToggleTheme,
 }: LoginScreenProps) {
   return (
-    <div className="app-wallpaper min-h-screen flex items-center justify-center px-4 py-10 text-slate-900">
+    <div className="app-wallpaper min-h-screen flex items-center justify-center px-4 py-10 text-slate-900 dark:text-slate-100">
       <AlertBanner alert={alert} />
 
-      <div className="w-full max-w-md bg-white/80 backdrop-blur-xl border border-white/90 rounded-3xl p-8 shadow-2xl shadow-indigo-950/10">
+      <div className="fixed top-5 right-5 z-40">
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      </div>
+
+      <div className="w-full max-w-md bg-white/95 dark:bg-slate-800/80 backdrop-blur-xl border border-white dark:border-slate-700/80 rounded-3xl p-8 shadow-2xl shadow-indigo-950/10 dark:shadow-black/30">
         <div className="flex items-center gap-3.5 mb-6">
           <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-600 via-indigo-600 to-blue-600 text-white font-extrabold flex items-center justify-center text-2xl shadow-md shadow-violet-500/25">
             P
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-extrabold tracking-tight">
-                Ping<span className="text-violet-600">HR</span>
+              <h1 className="text-2xl font-extrabold tracking-tight dark:text-white">
+                Ping
+                <span className="text-violet-600 dark:text-violet-400">HR</span>
               </h1>
-              <span className="text-[11px] font-bold bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full">
+              <span className="text-[11px] font-bold bg-violet-100 dark:bg-violet-500/20 text-violet-700 dark:text-violet-300 px-2 py-0.5 rounded-full">
                 v2.0
               </span>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Smart Job Application Automation
             </p>
           </div>
         </div>
 
-        <h2 className="text-lg font-bold text-slate-900 mb-1.5">
+        <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-1.5">
           Sign in with your Gmail
         </h2>
-        <p className="text-sm text-slate-600 mb-6">
+        <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
           Send personalized job applications directly from your own Gmail,
           customize templates for your role, and track every recruiter reply.
         </p>
 
-        <div className="space-y-2.5 mb-6 text-xs text-slate-700">
-          <div className="flex items-center gap-2.5 bg-white/80 border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-2xs">
-            <MailCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+        <div className="space-y-2.5 mb-6 text-xs text-slate-700 dark:text-slate-200">
+          <div className="flex items-center gap-2.5 bg-white/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 shadow-2xs">
+            <MailCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
             <span>Emails are sent directly from your own Gmail account</span>
           </div>
-          <div className="flex items-center gap-2.5 bg-white/80 border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-2xs">
-            <Sparkles className="w-4 h-4 text-violet-600 shrink-0" />
+          <div className="flex items-center gap-2.5 bg-white/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 shadow-2xs">
+            <Sparkles className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
             <span>Your own custom templates, resume PDF &amp; analytics</span>
           </div>
-          <div className="flex items-center gap-2.5 bg-white/80 border border-slate-200/80 rounded-xl px-3.5 py-2.5 shadow-2xs">
-            <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0" />
+          <div className="flex items-center gap-2.5 bg-white/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 shadow-2xs">
+            <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span>Stays logged in for 30 days (auto-login)</span>
           </div>
         </div>
 
         {authError && (
-          <div className="mb-4 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs font-semibold text-red-700">
+          <div className="mb-4 rounded-xl bg-red-50 dark:bg-red-950/80 border border-red-200 dark:border-red-800 px-3.5 py-2.5 text-xs font-semibold text-red-700 dark:text-red-300">
             Google sign-in failed ({authError}). Please try again.
           </div>
         )}
@@ -69,7 +80,7 @@ export function LoginScreen({
         {googleAuthConfigured ? (
           <a
             href="/api/auth/google"
-            className="w-full inline-flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm px-5 py-3.5 rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition"
+            className="w-full inline-flex items-center justify-center gap-3 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/90 text-slate-800 dark:text-white font-bold text-sm px-5 py-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path
@@ -93,7 +104,7 @@ export function LoginScreen({
             <LogIn className="w-4 h-4 text-slate-400" />
           </a>
         ) : (
-          <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 text-xs text-amber-900 space-y-1.5">
+          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
             <p className="font-bold">Google OAuth Setup Required</p>
             <p>
               Add <code>GOOGLE_CLIENT_ID</code> and{" "}
