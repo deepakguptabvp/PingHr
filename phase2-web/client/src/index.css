@@ -33,7 +33,7 @@
   transform: scale(1.04);
 }
 
-.app-wallpaper > * {
+.app-wallpaper > :not(.fixed) {
   position: relative;
   z-index: 1;
 }
