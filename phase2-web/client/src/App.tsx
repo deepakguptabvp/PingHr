@@ -2,13 +2,16 @@ import { useEffect, useState } from "react";
 import { Header } from "./components/layout/Header";
 import { TabNavigation } from "./components/layout/TabNavigation";
 import { AlertBanner } from "./components/ui/AlertBanner";
+import { LoginScreen } from "./features/auth/LoginScreen";
 import { AnalyticsTab } from "./features/dashboard/AnalyticsTab";
 import { HistoryTab } from "./features/history/HistoryTab";
 import { RecruitersTab } from "./features/recruiters/RecruitersTab";
 import { SendApplicationsTab } from "./features/send/SendApplicationsTab";
 import { SettingsTab } from "./features/settings/SettingsTab";
 import {
+  fetchAuthMe,
   fetchBootstrap,
+  logoutUser,
   saveSettings,
   sendApplications,
   updateApplicationStatus,
@@ -17,6 +20,7 @@ import {
 import type {
   AlertState,
   ApplicationItem,
+  AuthUser,
   BatchSummary,
   DashboardStats,
   RecruiterItem,
@@ -25,8 +29,12 @@ import type {
 } from "./types";
 
 export default function App() {
+  const [authLoading, setAuthLoading] = useState(true);
+  const [googleAuthConfigured, setGoogleAuthConfigured] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
   const [tab, setTab] = useState<TabId>("send");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState<AlertState | null>(null);
 
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -43,16 +51,27 @@ export default function App() {
   const [savingSettings, setSavingSettings] = useState(false);
   const [uploadingResume, setUploadingResume] = useState(false);
 
+  const authError = new URLSearchParams(window.location.search).get(
+    "authError"
+  );
+
   useEffect(() => {
-    fetchBootstrap()
-      .then((data) => {
-        setSettings(data.settings);
-        setStats(data.stats);
-        setApplications(data.applications || []);
-        setRecruiters(data.recruiters || []);
-        setPosition(data.settings.defaultPosition || "");
-        setSubject(data.settings.defaultSubject || "");
-        setBody(data.settings.defaultBody || "");
+    fetchAuthMe()
+      .then((auth) => {
+        setGoogleAuthConfigured(auth.googleAuthConfigured);
+        if (auth.authenticated && auth.user) {
+          setUser(auth.user);
+          setLoading(true);
+          return fetchBootstrap().then((data) => {
+            setSettings(data.settings);
+            setStats(data.stats);
+            setApplications(data.applications || []);
+            setRecruiters(data.recruiters || []);
+            setPosition(data.settings.defaultPosition || "");
+            setSubject(data.settings.defaultSubject || "");
+            setBody(data.settings.defaultBody || "");
+          });
+        }
       })
       .catch((err) =>
         setAlert({
@@ -60,8 +79,21 @@ export default function App() {
           isError: true,
         })
       )
-      .finally(() => setLoading(false));
+      .finally(() => {
+        setAuthLoading(false);
+        setLoading(false);
+      });
   }, []);
+
+  async function handleLogout() {
+    await logoutUser();
+    setUser(null);
+    setSettings(null);
+    setStats(null);
+    setApplications([]);
+    setRecruiters([]);
+    setBatchSummary(null);
+  }
 
   async function handleSend(rawEmails: string): Promise<boolean> {
     setSending(true);
@@ -148,18 +180,27 @@ export default function App() {
     }
   }
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500 font-medium">
+      <div className="app-wallpaper min-h-screen flex items-center justify-center text-slate-600 font-medium">
         Loading PingHR Phase 2...
       </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <LoginScreen
+        googleAuthConfigured={googleAuthConfigured}
+        authError={authError}
+      />
     );
   }
 
   return (
     <div className="app-wallpaper min-h-screen text-slate-900">
       <div className="max-w-6xl mx-auto px-4 py-6">
-        <Header stats={stats} />
+        <Header user={user} stats={stats} onLogout={handleLogout} />
         <TabNavigation activeTab={tab} onChange={setTab} />
         <AlertBanner alert={alert} />
 

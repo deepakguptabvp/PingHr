@@ -1,5 +1,18 @@
 export type TabId = "send" | "dashboard" | "history" | "recruiters" | "settings";
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  name: string;
+  picture: string;
+}
+
+export interface AuthMeResponse {
+  authenticated: boolean;
+  googleAuthConfigured: boolean;
+  user: AuthUser | null;
+}
+
 export interface AlertState {
   msg: string;
   isError: boolean;
@@ -27,7 +40,7 @@ export interface DashboardStats {
   interviews: number;
   pendingFollowups: number;
   dailyLimit: number;
-  smtpConfigured: boolean;
+  gmailConnected: boolean;
   statusBreakdown: Record<string, number>;
   dailyChart: { date: string; count: number }[];
 }

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { requireAuth } from "../middleware/auth.middleware.js";
 import {
   processBatchSend,
   updateApplicationStatus,
@@ -6,9 +7,11 @@ import {
 
 const router = Router();
 
+router.use(requireAuth);
+
 router.post("/send", async (req, res, next) => {
   try {
-    const result = await processBatchSend(req.body || {});
+    const result = await processBatchSend(req.user, req.body || {});
     res.json(result);
   } catch (err) {
     next(err);
@@ -17,7 +20,11 @@ router.post("/send", async (req, res, next) => {
 
 router.patch("/:id/status", (req, res, next) => {
   try {
-    const result = updateApplicationStatus(req.params.id, req.body?.appStatus);
+    const result = updateApplicationStatus(
+      req.user,
+      req.params.id,
+      req.body?.appStatus
+    );
     res.json(result);
   } catch (err) {
     next(err);

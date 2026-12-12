@@ -1,11 +1,16 @@
-import { isSmtpConfigured } from "../config/env.js";
+import { isGoogleAuthConfigured } from "../config/env.js";
+import { getUserSettings } from "../repositories/db.repository.js";
 import { todayIsoDate } from "../utils/email.js";
 
-export function computeStats(db) {
+export function computeStats(db, user) {
   const today = todayIsoDate();
   const nowMs = Date.now();
   const weekAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
   const monthPrefix = today.slice(0, 7);
+
+  const userApps = db.applications.filter((a) => a.userId === user.id);
+  const userRecruiters = db.recruiters.filter((r) => r.userId === user.id);
+  const settings = getUserSettings(db, user);
 
   let appliedToday = 0;
   let appliedWeek = 0;
@@ -22,7 +27,7 @@ export function computeStats(db) {
     last30DaysMap[d] = 0;
   }
 
-  for (const item of db.applications) {
+  for (const item of userApps) {
     statusBreakdown[item.appStatus] =
       (statusBreakdown[item.appStatus] || 0) + 1;
 
@@ -53,13 +58,13 @@ export function computeStats(db) {
     appliedToday,
     appliedWeek,
     appliedMonth,
-    totalRecruiters: db.recruiters.length,
+    totalRecruiters: userRecruiters.length,
     totalSent,
     totalFailed,
     interviews,
     pendingFollowups,
-    dailyLimit: Number(db.settings.dailyLimit) || 50,
-    smtpConfigured: isSmtpConfigured(),
+    dailyLimit: Number(settings.dailyLimit) || 50,
+    gmailConnected: Boolean(isGoogleAuthConfigured() && user.refreshToken),
     statusBreakdown,
     dailyChart: Object.entries(last30DaysMap).map(([date, count]) => ({
       date,

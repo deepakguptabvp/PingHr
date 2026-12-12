@@ -1,19 +1,33 @@
 import type {
+  ApplicationItem,
+  AuthMeResponse,
   BatchSummary,
   BootstrapResponse,
   DashboardStats,
-  ApplicationItem,
   RecruiterItem,
   Settings,
 } from "../types";
 
 async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(url, options);
+  const res = await fetch(url, {
+    credentials: "include",
+    ...options,
+  });
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || "Request failed");
   }
   return data as T;
+}
+
+export function fetchAuthMe(): Promise<AuthMeResponse> {
+  return requestJson<AuthMeResponse>("/api/auth/me");
+}
+
+export function logoutUser(): Promise<{ ok: boolean }> {
+  return requestJson<{ ok: boolean }>("/api/auth/logout", {
+    method: "POST",
+  });
 }
 
 export function fetchBootstrap(): Promise<BootstrapResponse> {

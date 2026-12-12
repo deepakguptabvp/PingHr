@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Upload } from "lucide-react";
+import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import type { Settings } from "../../types";
 
 interface SettingsTabProps {
@@ -18,6 +19,7 @@ export function SettingsTab({
   onUploadResume,
 }: SettingsTabProps) {
   const [form, setForm] = useState<Settings>(settings);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     setForm(settings);
@@ -150,12 +152,24 @@ export function SettingsTab({
       </div>
 
       <button
-        onClick={() => onSave(form)}
+        onClick={() => setConfirmOpen(true)}
         disabled={saving}
         className="bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-sm hover:opacity-95 disabled:opacity-60 cursor-pointer"
       >
         {saving ? "Saving..." : "Save Settings"}
       </button>
+
+      <ConfirmModal
+        open={confirmOpen}
+        title="Confirm Save Settings"
+        message="Are you sure you want to save these updated settings and email templates?"
+        confirmLabel="Yes, Save"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          onSave(form);
+        }}
+      />
     </div>
   );
 }

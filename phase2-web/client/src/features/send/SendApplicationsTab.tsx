@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Eye, FileText, Mail } from "lucide-react";
+import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import type { BatchSummary, Settings } from "../../types";
 import {
   applyPreviewPlaceholders,
@@ -35,6 +36,7 @@ export function SendApplicationsTab({
 }: SendApplicationsTabProps) {
   const [rawEmails, setRawEmails] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const emailTokenCount = useMemo(
     () => countEmailTokens(rawEmails),
@@ -147,7 +149,7 @@ export function SendApplicationsTab({
         </div>
 
         <button
-          onClick={handleSubmit}
+          onClick={() => setConfirmOpen(true)}
           disabled={sending}
           className="inline-flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-sm hover:opacity-95 disabled:opacity-60 cursor-pointer"
         >
@@ -157,6 +159,22 @@ export function SendApplicationsTab({
       </div>
 
       {batchSummary && <BatchSummaryCard summary={batchSummary} />}
+
+      <ConfirmModal
+        open={confirmOpen}
+        title="Confirm Send Applications"
+        message={
+          emailTokenCount > 0
+            ? `Are you sure you want to send applications to ${emailTokenCount} email(s) for "${position}"?`
+            : "No email addresses detected yet. Proceed anyway?"
+        }
+        confirmLabel="Yes, Send"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          setConfirmOpen(false);
+          handleSubmit();
+        }}
+      />
     </div>
   );
 }
