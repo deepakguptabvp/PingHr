@@ -22,15 +22,27 @@ router.put("/", async (req, res, next) => {
     const parsedFollowup = Number.parseInt(body.followupDays, 10);
     const parsedDailyLimit = Number.parseInt(body.dailyLimit, 10);
 
+    const nextPosition = String(body.defaultPosition ?? current.defaultPosition);
+    const nextSubject = String(body.defaultSubject ?? current.defaultSubject);
+    const nextBody = String(body.defaultBody ?? current.defaultBody);
+    const nextTemplatesByRole = {
+      ...(current.templatesByRole || {}),
+      ...(body.templatesByRole && typeof body.templatesByRole === "object"
+        ? body.templatesByRole
+        : {}),
+      [nextPosition]: { subject: nextSubject, body: nextBody },
+    };
+
     const updated = await saveUserSettings(user, {
       candidateName: String(body.candidateName ?? current.candidateName),
-      defaultPosition: String(body.defaultPosition ?? current.defaultPosition),
+      defaultPosition: nextPosition,
       defaultExperience: String(
         body.defaultExperience ?? current.defaultExperience
       ),
       currentCompany: String(body.currentCompany ?? current.currentCompany),
-      defaultSubject: String(body.defaultSubject ?? current.defaultSubject),
-      defaultBody: String(body.defaultBody ?? current.defaultBody),
+      defaultSubject: nextSubject,
+      defaultBody: nextBody,
+      templatesByRole: nextTemplatesByRole,
       cooldownDays: Number.isNaN(parsedCooldown)
         ? current.cooldownDays
         : Math.max(0, parsedCooldown),

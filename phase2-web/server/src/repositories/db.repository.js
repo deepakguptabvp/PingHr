@@ -11,6 +11,7 @@ export function createDefaultSettings(candidateName = "Candidate") {
     currentCompany: "CETPA Infotech (Govt. Client: DFCCIL)",
     defaultSubject: "Application for {{position}} | {{experience}} Experience",
     defaultBody: `Dear Hiring Team,\n\nI am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.\n\nCurrently, I am working with **{{currentCompany}}**, where I have contributed to enterprise-level web applications—building scalable UI components, role-based dashboards, REST API integrations, and centralized state management. One of my key accomplishments is the **digital transformation of the Leave Travel Concession (LTC) process**, replacing traditional paperwork with a production-ready web application serving **5,000+ users**.\n\n**Quick Profile Summary:**\n• **Position / Role:** {{position}}\n• **Total Experience:** {{experience}}\n• **Frontend:** React.js, Next.js, TypeScript, JavaScript, Redux Toolkit, Tailwind CSS\n• **Backend & Integration:** Node.js, Express.js, MongoDB, REST API Integration\n• **Tools & AI:** Git, GitHub, Figma, Cursor, ChatGPT, Antigravity\n\nAs our client assignment is concluding due to organizational contractual changes, I am actively exploring full-time opportunities where I can leverage my technical expertise to build impactful frontend and full-stack applications.\n\nPlease find my resume attached for your consideration. I would welcome the opportunity to discuss how my skills align with your team.\n\n**Thanks & Regards**\nDeepak Gupta`,
+    templatesByRole: {},
     cooldownDays: 30,
     followupDays: 7,
     dailyLimit: 50,
@@ -38,6 +39,7 @@ const settingsSchema = new mongoose.Schema({
   currentCompany: String,
   defaultSubject: String,
   defaultBody: String,
+  templatesByRole: { type: mongoose.Schema.Types.Mixed, default: {} },
   cooldownDays: Number,
   followupDays: Number,
   dailyLimit: Number,
@@ -141,6 +143,10 @@ function sanitizeSettings(raw, candidateName) {
     currentCompany: merged.currentCompany,
     defaultSubject: merged.defaultSubject,
     defaultBody: merged.defaultBody,
+    templatesByRole:
+      merged.templatesByRole && typeof merged.templatesByRole === "object"
+        ? merged.templatesByRole
+        : {},
     cooldownDays: merged.cooldownDays,
     followupDays: merged.followupDays,
     dailyLimit: merged.dailyLimit,

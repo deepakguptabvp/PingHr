@@ -6,6 +6,11 @@ import {
   GUEST_DEFAULT_SETTINGS,
   GUEST_DEFAULT_STATS,
 } from "./constants/guestDefaults";
+import {
+  getRoleTemplate,
+  ROLE_TEMPLATES,
+  type RoleTemplate,
+} from "./constants/roleTemplates";
 import { LoginModal } from "./features/auth/LoginModal";
 import { AnalyticsTab } from "./features/dashboard/AnalyticsTab";
 import { HistoryTab } from "./features/history/HistoryTab";
@@ -34,6 +39,24 @@ import type {
 } from "./types";
 
 const DRAFT_STORAGE_KEY = "pinghr_send_draft";
+const ROLE_CACHE_KEY = "pinghr_role_templates";
+
+function readRoleCache(): Record<string, RoleTemplate> {
+  try {
+    const raw = localStorage.getItem(ROLE_CACHE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeRoleCache(cache: Record<string, RoleTemplate>) {
+  try {
+    localStorage.setItem(ROLE_CACHE_KEY, JSON.stringify(cache));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
@@ -190,6 +213,41 @@ export default function App() {
     }
   }
 
+  function handlePositionSwitch(nextRole: string) {
+    const cache = readRoleCache();
+    cache[position] = { subject, body };
+    writeRoleCache(cache);
+
+    const nextTpl = getRoleTemplate(nextRole, settings.templatesByRole, cache);
+    setPosition(nextRole);
+    setSubject(nextTpl.subject);
+    setBody(nextTpl.body);
+  }
+
+  function handleSubjectChange(nextSubject: string) {
+    setSubject(nextSubject);
+    const cache = readRoleCache();
+    cache[position] = { subject: nextSubject, body };
+    writeRoleCache(cache);
+  }
+
+  function handleBodyChange(nextBody: string) {
+    setBody(nextBody);
+    const cache = readRoleCache();
+    cache[position] = { subject, body: nextBody };
+    writeRoleCache(cache);
+  }
+
+  function handleResetRoleTemplate() {
+    const def = ROLE_TEMPLATES[position] || ROLE_TEMPLATES["Frontend Developer"];
+    const cache = readRoleCache();
+    delete cache[position];
+    writeRoleCache(cache);
+    setSubject(def.subject);
+    setBody(def.body);
+    setAlert({ msg: `Reset template for ${position}.`, isError: false });
+  }
+
   async function handleSend(): Promise<boolean> {
     setSending(true);
     setAlert(null);
@@ -243,7 +301,23 @@ export default function App() {
     setSavingSettings(true);
     setAlert(null);
     try {
-      const data = await saveSettings(updated);
+      const updatedWithRoleMap: Settings = {
+        ...updated,
+        templatesByRole: {
+          ...(updated.templatesByRole || {}),
+          [updated.defaultPosition]: {
+            subject: updated.defaultSubject,
+            body: updated.defaultBody,
+          },
+        },
+      };
+      const data = await saveSettings(updatedWithRoleMap);
+      const cache = readRoleCache();
+      cache[data.settings.defaultPosition] = {
+        subject: data.settings.defaultSubject,
+        body: data.settings.defaultBody,
+      };
+      writeRoleCache(cache);
       setSettings(data.settings);
       setStats(data.stats);
       setPosition(data.settings.defaultPosition);
@@ -325,11 +399,12 @@ export default function App() {
             sending={sending}
             batchSummary={batchSummary}
             onRawEmailsChange={setRawEmails}
-            onPositionChange={setPosition}
+            onPositionChange={handlePositionSwitch}
             onExperienceChange={setExperience}
             onCurrentCompanyChange={setCurrentCompany}
-            onSubjectChange={setSubject}
-            onBodyChange={setBody}
+            onSubjectChange={handleSubjectChange}
+            onBodyChange={handleBodyChange}
+            onResetRoleTemplate={handleResetRoleTemplate}
             onRequireAuth={requireAuth}
             onSend={handleSend}
           />

@@ -25,6 +25,7 @@ export interface Settings {
   currentCompany: string;
   defaultSubject: string;
   defaultBody: string;
+  templatesByRole?: Record<string, { subject: string; body: string }>;
   cooldownDays: number;
   followupDays: number;
   dailyLimit: number;

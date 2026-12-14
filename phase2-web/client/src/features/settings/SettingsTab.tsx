@@ -10,6 +10,7 @@ import {
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { SelectDropdown } from "../../components/ui/SelectDropdown";
 import { POSITION_OPTIONS } from "../../constants/app";
+import { getRoleTemplate, ROLE_TEMPLATES } from "../../constants/roleTemplates";
 import type { AuthUser, Settings } from "../../types";
 
 interface SettingsTabProps {
@@ -199,7 +200,22 @@ export function SettingsTab({
           <SelectDropdown
             value={form.defaultPosition}
             options={POSITION_OPTIONS}
-            onChange={(val) => setForm({ ...form, defaultPosition: val })}
+            onChange={(val) => {
+              const tpl = getRoleTemplate(val, form.templatesByRole);
+              setForm({
+                ...form,
+                defaultPosition: val,
+                defaultSubject: tpl.subject,
+                defaultBody: tpl.body,
+                templatesByRole: {
+                  ...(form.templatesByRole || {}),
+                  [form.defaultPosition]: {
+                    subject: form.defaultSubject,
+                    body: form.defaultBody,
+                  },
+                },
+              });
+            }}
           />
         </div>
         <div>
@@ -278,9 +294,27 @@ export function SettingsTab({
       </div>
 
       <div>
-        <label className="block text-sm font-semibold mb-1 dark:text-slate-200">
-          Default Body Template
-        </label>
+        <div className="flex items-center justify-between mb-1">
+          <label className="block text-sm font-semibold dark:text-slate-200">
+            Default Body Template
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              const def =
+                ROLE_TEMPLATES[form.defaultPosition] ||
+                ROLE_TEMPLATES["Frontend Developer"];
+              setForm({
+                ...form,
+                defaultSubject: def.subject,
+                defaultBody: def.body,
+              });
+            }}
+            className="text-xs font-semibold text-violet-600 dark:text-violet-400 hover:underline cursor-pointer"
+          >
+            Reset to role default
+          </button>
+        </div>
         <textarea
           rows={8}
           value={form.defaultBody}

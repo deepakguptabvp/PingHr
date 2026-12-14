@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Eye, FileText, Mail } from "lucide-react";
+import { Eye, FileText, Mail, RotateCcw } from "lucide-react";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { SelectDropdown } from "../../components/ui/SelectDropdown";
 import { POSITION_OPTIONS } from "../../constants/app";
@@ -28,6 +28,7 @@ interface SendApplicationsTabProps {
   onCurrentCompanyChange: (value: string) => void;
   onSubjectChange: (value: string) => void;
   onBodyChange: (value: string) => void;
+  onResetRoleTemplate: () => void;
   onRequireAuth: (reason: string) => void;
   onSend: () => Promise<boolean>;
 }
@@ -49,6 +50,7 @@ export function SendApplicationsTab({
   onCurrentCompanyChange,
   onSubjectChange,
   onBodyChange,
+  onResetRoleTemplate,
   onRequireAuth,
   onSend,
 }: SendApplicationsTabProps) {
@@ -164,14 +166,25 @@ export function SendApplicationsTab({
             <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
               Email Body (supports **bold**, {"{{position}}"}, {"{{companyName}}"}, {"{{experience}}"}, {"{{currentCompany}}"})
             </label>
-            <button
-              type="button"
-              onClick={() => setShowPreview((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              {showPreview ? "Hide Preview" : "Live HTML Preview"}
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onResetRoleTemplate}
+                title="Reset to built-in template for this role"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-violet-600 dark:hover:text-violet-400 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Role Template
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowPreview((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 cursor-pointer"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                {showPreview ? "Hide Preview" : "Live HTML Preview"}
+              </button>
+            </div>
           </div>
 
           {showPreview ? (
