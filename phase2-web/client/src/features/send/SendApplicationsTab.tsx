@@ -108,7 +108,7 @@ export function SendApplicationsTab({
             value={rawEmails}
             onChange={(e) => onRawEmailsChange(e.target.value)}
             placeholder="Paste multiple emails separated by new lines, commas, or spaces&#10;e.g. hr@company1.com, talent@company2.com"
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2.5 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2.5 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
           />
         </div>
 
@@ -132,7 +132,7 @@ export function SendApplicationsTab({
               value={experience}
               onChange={(e) => onExperienceChange(e.target.value)}
               placeholder="e.g. 3.6 Years"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
             />
           </div>
           <div>
@@ -143,8 +143,8 @@ export function SendApplicationsTab({
               type="text"
               value={currentCompany}
               onChange={(e) => onCurrentCompanyChange(e.target.value)}
-              placeholder="e.g. CETPA Infotech"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+              placeholder="e.g. Acme Tech Pvt Ltd"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
             />
           </div>
         </div>
@@ -157,7 +157,7 @@ export function SendApplicationsTab({
             type="text"
             value={subject}
             onChange={(e) => onSubjectChange(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
           />
         </div>
 
@@ -196,7 +196,8 @@ export function SendApplicationsTab({
                     subject,
                     position,
                     experience,
-                    currentCompany
+                    currentCompany,
+                    settings?.candidateName
                   )}
                 </span>
               </div>
@@ -205,7 +206,8 @@ export function SendApplicationsTab({
                   body,
                   position,
                   experience,
-                  currentCompany
+                  currentCompany,
+                  settings?.candidateName
                 )}
               </div>
             </div>
@@ -214,7 +216,7 @@ export function SendApplicationsTab({
               rows={9}
               value={body}
               onChange={(e) => onBodyChange(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2.5 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2.5 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
             />
           )}
         </div>

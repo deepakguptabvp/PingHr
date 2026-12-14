@@ -10,29 +10,33 @@ export function applyPreviewPlaceholders(
   text: string,
   position: string,
   experience = "",
-  currentCompany = ""
+  currentCompany = "",
+  candidateName = ""
 ): string {
   return text
     .replace(/\{\{position\}\}/g, position || "Frontend Developer")
     .replace(/\{\{companyName\}\}/g, "your organization")
-    .replace(/\{\{experience\}\}/g, experience.trim() || "3.6 Years")
+    .replace(/\{\{experience\}\}/g, experience.trim() || "[Your Experience]")
     .replace(
       /\{\{currentCompany\}\}/g,
-      currentCompany.trim() || "CETPA Infotech (Govt. Client: DFCCIL)"
-    );
+      currentCompany.trim() || "[Your Current Company]"
+    )
+    .replace(/\{\{candidateName\}\}/g, candidateName.trim() || "[Your Name]");
 }
 
 export function renderFormattedPreview(
   text: string,
   position: string,
   experience = "",
-  currentCompany = ""
+  currentCompany = "",
+  candidateName = ""
 ) {
   const filled = applyPreviewPlaceholders(
     text,
     position,
     experience,
-    currentCompany
+    currentCompany,
+    candidateName
   );
 
   return filled.split(/\n{2,}/).map((para, idx) => (

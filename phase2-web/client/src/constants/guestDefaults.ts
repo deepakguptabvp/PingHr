@@ -2,10 +2,10 @@ import type { DashboardStats, Settings } from "../types";
 import { ROLE_TEMPLATES } from "./roleTemplates";
 
 export const GUEST_DEFAULT_SETTINGS: Settings = {
-  candidateName: "Deepak Gupta",
+  candidateName: "",
   defaultPosition: "Frontend Developer",
-  defaultExperience: "3.6 Years",
-  currentCompany: "CETPA Infotech (Govt. Client: DFCCIL)",
+  defaultExperience: "",
+  currentCompany: "",
   defaultSubject: "Application for {{position}} | {{experience}} Experience",
   defaultBody: ROLE_TEMPLATES["Frontend Developer"].body,
   templatesByRole: ROLE_TEMPLATES,

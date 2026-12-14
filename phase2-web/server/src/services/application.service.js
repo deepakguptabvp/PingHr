@@ -151,12 +151,14 @@ export async function processBatchSend(
       companyName: companyText,
       experience: finalExperience,
       currentCompany: finalCurrentCompany,
+      candidateName: settings.candidateName || user.name || "",
     });
     const finalBody = applyTemplate(bodyTpl, {
       position: finalPosition,
       companyName: companyText,
       experience: finalExperience,
       currentCompany: finalCurrentCompany,
+      candidateName: settings.candidateName || user.name || "",
     });
 
     try {

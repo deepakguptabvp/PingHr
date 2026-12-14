@@ -176,7 +176,8 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, candidateName: e.target.value })
             }
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            placeholder="e.g. Your Full Name"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
         <div>
@@ -189,8 +190,8 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, currentCompany: e.target.value })
             }
-            placeholder="e.g. CETPA Infotech (Govt. Client: DFCCIL)"
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            placeholder="e.g. Acme Tech Pvt Ltd"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
         <div>
@@ -229,7 +230,7 @@ export function SettingsTab({
               setForm({ ...form, defaultExperience: e.target.value })
             }
             placeholder="e.g. 3.6 Years"
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
       </div>
@@ -246,7 +247,7 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, cooldownDays: Number(e.target.value) })
             }
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
         <div>
@@ -260,7 +261,7 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, followupDays: Number(e.target.value) })
             }
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
         <div>
@@ -274,7 +275,7 @@ export function SettingsTab({
             onChange={(e) =>
               setForm({ ...form, dailyLimit: Number(e.target.value) })
             }
-            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+            className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
           />
         </div>
       </div>
@@ -289,7 +290,7 @@ export function SettingsTab({
           onChange={(e) =>
             setForm({ ...form, defaultSubject: e.target.value })
           }
-          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
         />
       </div>
 
@@ -319,7 +320,7 @@ export function SettingsTab({
           rows={8}
           value={form.defaultBody}
           onChange={(e) => setForm({ ...form, defaultBody: e.target.value })}
-          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2.5 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
+          className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3.5 py-2.5 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500"
         />
       </div>
 

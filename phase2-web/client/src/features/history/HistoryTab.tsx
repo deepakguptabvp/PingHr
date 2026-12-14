@@ -38,12 +38,12 @@ export function HistoryTab({ applications, onStatusChange }: HistoryTabProps) {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search email, company, role..."
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3 py-1.5 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3 py-1.5 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3 py-1.5 text-sm dark:text-slate-100"
+            className="rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 dark:focus:bg-slate-900/80 px-3 py-1.5 text-sm dark:text-slate-100"
           >
             <option value="All">All Statuses</option>
             {APP_STATUSES.map((st) => (

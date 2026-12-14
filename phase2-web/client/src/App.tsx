@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Footer } from "./components/layout/Footer";
 import { Header } from "./components/layout/Header";
 import { TabNavigation } from "./components/layout/TabNavigation";
 import { AlertBanner } from "./components/ui/AlertBanner";
@@ -40,6 +41,7 @@ import type {
 
 const DRAFT_STORAGE_KEY = "pinghr_send_draft";
 const ROLE_CACHE_KEY = "pinghr_role_templates";
+const SETTINGS_CACHE_KEY = "pinghr_user_settings";
 
 function readRoleCache(): Record<string, RoleTemplate> {
   try {
@@ -318,6 +320,11 @@ export default function App() {
         body: data.settings.defaultBody,
       };
       writeRoleCache(cache);
+      try {
+        localStorage.setItem(SETTINGS_CACHE_KEY, JSON.stringify(data.settings));
+      } catch {
+        // ignore storage quota errors
+      }
       setSettings(data.settings);
       setStats(data.stats);
       setPosition(data.settings.defaultPosition);
@@ -369,8 +376,8 @@ export default function App() {
   }
 
   return (
-    <div className="app-wallpaper min-h-screen text-slate-900 dark:text-slate-100">
-      <div className="max-w-6xl mx-auto px-4 py-6">
+    <div className="app-wallpaper min-h-screen flex flex-col text-slate-900 dark:text-slate-100">
+      <div className="max-w-6xl w-full mx-auto px-4 py-6 flex-1">
         <Header
           user={user}
           stats={stats}
@@ -434,6 +441,8 @@ export default function App() {
           />
         )}
       </div>
+
+      <Footer />
 
       <LoginModal
         open={loginModalOpen}

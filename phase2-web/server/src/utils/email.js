@@ -35,7 +35,8 @@ export function applyTemplate(template, vars) {
     .replace(/\{\{position\}\}/g, vars.position || "")
     .replace(/\{\{companyName\}\}/g, vars.companyName || "your organization")
     .replace(/\{\{experience\}\}/g, vars.experience || "")
-    .replace(/\{\{currentCompany\}\}/g, vars.currentCompany || "");
+    .replace(/\{\{currentCompany\}\}/g, vars.currentCompany || "my current organization")
+    .replace(/\{\{candidateName\}\}/g, vars.candidateName || "");
 }
 
 export function formatHtmlBody(plainText) {

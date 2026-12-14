@@ -3,14 +3,14 @@ import fs from "node:fs";
 import mongoose from "mongoose";
 import { ENV } from "../config/env.js";
 
-export function createDefaultSettings(candidateName = "Candidate") {
+export function createDefaultSettings(candidateName = "") {
   return {
     candidateName,
     defaultPosition: "Frontend Developer",
-    defaultExperience: "3.6 Years",
-    currentCompany: "CETPA Infotech (Govt. Client: DFCCIL)",
+    defaultExperience: "",
+    currentCompany: "",
     defaultSubject: "Application for {{position}} | {{experience}} Experience",
-    defaultBody: `Dear Hiring Team,\n\nI am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.\n\nCurrently, I am working with **{{currentCompany}}**, where I have contributed to enterprise-level web applications—building scalable UI components, role-based dashboards, REST API integrations, and centralized state management. One of my key accomplishments is the **digital transformation of the Leave Travel Concession (LTC) process**, replacing traditional paperwork with a production-ready web application serving **5,000+ users**.\n\n**Quick Profile Summary:**\n• **Position / Role:** {{position}}\n• **Total Experience:** {{experience}}\n• **Frontend:** React.js, Next.js, TypeScript, JavaScript, Redux Toolkit, Tailwind CSS\n• **Backend & Integration:** Node.js, Express.js, MongoDB, REST API Integration\n• **Tools & AI:** Git, GitHub, Figma, Cursor, ChatGPT, Antigravity\n\nAs our client assignment is concluding due to organizational contractual changes, I am actively exploring full-time opportunities where I can leverage my technical expertise to build impactful frontend and full-stack applications.\n\nPlease find my resume attached for your consideration. I would welcome the opportunity to discuss how my skills align with your team.\n\n**Thanks & Regards**\nDeepak Gupta`,
+    defaultBody: `Dear Hiring Team,\n\nI am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.\n\nCurrently, I am working with **{{currentCompany}}**, where I have contributed to building scalable, production-ready web applications, clean UI architectures, and seamless user experiences.\n\n**Quick Profile Summary:**\n• **Position / Role:** {{position}}\n• **Total Experience:** {{experience}}\n• **Frontend:** React.js, Next.js, TypeScript, JavaScript, Redux Toolkit, Tailwind CSS\n• **Backend & Integration:** Node.js, Express.js, MongoDB, REST API Integration\n• **Tools & AI:** Git, GitHub, Figma, Cursor, ChatGPT\n\nI am actively exploring full-time opportunities where I can leverage my technical expertise to build impactful products and grow with a strong engineering team.\n\nPlease find my resume attached for your consideration. I would welcome the opportunity to discuss how my skills align with your team.\n\n**Thanks & Regards**\n{{candidateName}}`,
     templatesByRole: {},
     cooldownDays: 30,
     followupDays: 7,
