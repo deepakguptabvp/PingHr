@@ -9,15 +9,31 @@ export function countEmailTokens(rawEmails: string): number {
 export function applyPreviewPlaceholders(
   text: string,
   position: string,
-  companyName = "Acme Corp"
+  experience = "",
+  currentCompany = ""
 ): string {
   return text
     .replace(/\{\{position\}\}/g, position || "Frontend Developer")
-    .replace(/\{\{companyName\}\}/g, companyName);
+    .replace(/\{\{companyName\}\}/g, "your organization")
+    .replace(/\{\{experience\}\}/g, experience.trim() || "3.6 Years")
+    .replace(
+      /\{\{currentCompany\}\}/g,
+      currentCompany.trim() || "CETPA Infotech (Govt. Client: DFCCIL)"
+    );
 }
 
-export function renderFormattedPreview(text: string, position: string) {
-  const filled = applyPreviewPlaceholders(text, position);
+export function renderFormattedPreview(
+  text: string,
+  position: string,
+  experience = "",
+  currentCompany = ""
+) {
+  const filled = applyPreviewPlaceholders(
+    text,
+    position,
+    experience,
+    currentCompany
+  );
 
   return filled.split(/\n{2,}/).map((para, idx) => (
     <p key={idx} className="mb-3 last:mb-0 leading-relaxed text-slate-800">

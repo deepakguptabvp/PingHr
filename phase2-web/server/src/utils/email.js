@@ -33,7 +33,9 @@ export function inferCompanyFromEmail(email) {
 export function applyTemplate(template, vars) {
   return String(template || "")
     .replace(/\{\{position\}\}/g, vars.position || "")
-    .replace(/\{\{companyName\}\}/g, vars.companyName || "your organization");
+    .replace(/\{\{companyName\}\}/g, vars.companyName || "your organization")
+    .replace(/\{\{experience\}\}/g, vars.experience || "")
+    .replace(/\{\{currentCompany\}\}/g, vars.currentCompany || "");
 }
 
 export function formatHtmlBody(plainText) {

@@ -25,6 +25,10 @@ router.put("/", async (req, res, next) => {
     const updated = await saveUserSettings(user, {
       candidateName: String(body.candidateName ?? current.candidateName),
       defaultPosition: String(body.defaultPosition ?? current.defaultPosition),
+      defaultExperience: String(
+        body.defaultExperience ?? current.defaultExperience
+      ),
+      currentCompany: String(body.currentCompany ?? current.currentCompany),
       defaultSubject: String(body.defaultSubject ?? current.defaultSubject),
       defaultBody: String(body.defaultBody ?? current.defaultBody),
       cooldownDays: Number.isNaN(parsedCooldown)

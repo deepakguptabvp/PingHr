@@ -13,9 +13,19 @@ async function requestJson<T>(url: string, options?: RequestInit): Promise<T> {
     credentials: "include",
     ...options,
   });
-  const data = await res.json();
+  const text = await res.text();
+  let data: Record<string, unknown> = {};
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      throw new Error("Backend server returned an invalid response.");
+    }
+  } else if (!res.ok) {
+    throw new Error("Backend server is not reachable. Start server on port 4000.");
+  }
   if (!res.ok) {
-    throw new Error(data.error || "Request failed");
+    throw new Error(String(data.error || "Request failed"));
   }
   return data as T;
 }
@@ -37,6 +47,8 @@ export function fetchBootstrap(): Promise<BootstrapResponse> {
 export function sendApplications(payload: {
   rawEmails: string;
   position: string;
+  experience: string;
+  currentCompany: string;
   subject: string;
   body: string;
 }): Promise<{

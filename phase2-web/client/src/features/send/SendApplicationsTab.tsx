@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Eye, FileText, Mail } from "lucide-react";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
+import { SelectDropdown } from "../../components/ui/SelectDropdown";
+import { POSITION_OPTIONS } from "../../constants/app";
 import type { BatchSummary, Settings } from "../../types";
 import {
   applyPreviewPlaceholders,
@@ -10,31 +12,46 @@ import {
 import { BatchSummaryCard } from "./BatchSummaryCard";
 
 interface SendApplicationsTabProps {
+  isAuthenticated: boolean;
   settings: Settings | null;
+  rawEmails: string;
   position: string;
+  experience: string;
+  currentCompany: string;
   subject: string;
   body: string;
   sending: boolean;
   batchSummary: BatchSummary | null;
+  onRawEmailsChange: (value: string) => void;
   onPositionChange: (value: string) => void;
+  onExperienceChange: (value: string) => void;
+  onCurrentCompanyChange: (value: string) => void;
   onSubjectChange: (value: string) => void;
   onBodyChange: (value: string) => void;
-  onSend: (rawEmails: string) => Promise<boolean>;
+  onRequireAuth: (reason: string) => void;
+  onSend: () => Promise<boolean>;
 }
 
 export function SendApplicationsTab({
+  isAuthenticated,
   settings,
+  rawEmails,
   position,
+  experience,
+  currentCompany,
   subject,
   body,
   sending,
   batchSummary,
+  onRawEmailsChange,
   onPositionChange,
+  onExperienceChange,
+  onCurrentCompanyChange,
   onSubjectChange,
   onBodyChange,
+  onRequireAuth,
   onSend,
 }: SendApplicationsTabProps) {
-  const [rawEmails, setRawEmails] = useState("");
   const [showPreview, setShowPreview] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -43,9 +60,14 @@ export function SendApplicationsTab({
     [rawEmails]
   );
 
-  async function handleSubmit() {
-    const ok = await onSend(rawEmails);
-    if (ok) setRawEmails("");
+  function handleSendClick() {
+    if (!isAuthenticated) {
+      onRequireAuth(
+        "Sign in with your Gmail to send applications directly from your account. Your email draft will be preserved."
+      );
+      return;
+    }
+    setConfirmOpen(true);
   }
 
   return (
@@ -82,41 +104,65 @@ export function SendApplicationsTab({
           <textarea
             rows={4}
             value={rawEmails}
-            onChange={(e) => setRawEmails(e.target.value)}
+            onChange={(e) => onRawEmailsChange(e.target.value)}
             placeholder="Paste multiple emails separated by new lines, commas, or spaces&#10;e.g. hr@company1.com, talent@company2.com"
             className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2.5 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
           <div>
             <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
-              Position
+              Position / Role
             </label>
-            <input
-              type="text"
+            <SelectDropdown
               value={position}
-              onChange={(e) => onPositionChange(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+              options={POSITION_OPTIONS}
+              onChange={onPositionChange}
             />
           </div>
           <div>
             <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
-              Email Subject
+              Experience
             </label>
             <input
               type="text"
-              value={subject}
-              onChange={(e) => onSubjectChange(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+              value={experience}
+              onChange={(e) => onExperienceChange(e.target.value)}
+              placeholder="e.g. 3.6 Years"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
             />
           </div>
+          <div>
+            <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+              Current / Recent Company
+            </label>
+            <input
+              type="text"
+              value={currentCompany}
+              onChange={(e) => onCurrentCompanyChange(e.target.value)}
+              placeholder="e.g. CETPA Infotech"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+            />
+          </div>
+        </div>
+
+        <div className="mb-4">
+          <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
+            Email Subject
+          </label>
+          <input
+            type="text"
+            value={subject}
+            onChange={(e) => onSubjectChange(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/90 focus:bg-white dark:bg-slate-900/55 px-3.5 py-2 text-sm dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-violet-500/30 focus:border-violet-600"
+          />
         </div>
 
         <div className="mb-5">
           <div className="flex items-center justify-between mb-1.5">
             <label className="text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Email Body (supports **bold**, {"{{position}}"}, {"{{companyName}}"})
+              Email Body (supports **bold**, {"{{position}}"}, {"{{companyName}}"}, {"{{experience}}"}, {"{{currentCompany}}"})
             </label>
             <button
               type="button"
@@ -133,11 +179,21 @@ export function SendApplicationsTab({
               <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2 pb-2 border-b border-slate-200 dark:border-slate-800">
                 Subject:{" "}
                 <span className="text-slate-800 dark:text-slate-100">
-                  {applyPreviewPlaceholders(subject, position)}
+                  {applyPreviewPlaceholders(
+                    subject,
+                    position,
+                    experience,
+                    currentCompany
+                  )}
                 </span>
               </div>
               <div className="dark:[&_p]:text-slate-200 dark:[&_strong]:text-white">
-                {renderFormattedPreview(body, position)}
+                {renderFormattedPreview(
+                  body,
+                  position,
+                  experience,
+                  currentCompany
+                )}
               </div>
             </div>
           ) : (
@@ -151,7 +207,7 @@ export function SendApplicationsTab({
         </div>
 
         <button
-          onClick={() => setConfirmOpen(true)}
+          onClick={handleSendClick}
           disabled={sending}
           className="inline-flex items-center gap-2 bg-gradient-to-r from-violet-600 to-indigo-600 text-white font-bold text-sm px-6 py-2.5 rounded-xl shadow-md shadow-violet-500/20 hover:opacity-95 disabled:opacity-60 cursor-pointer"
         >
@@ -174,7 +230,7 @@ export function SendApplicationsTab({
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => {
           setConfirmOpen(false);
-          handleSubmit();
+          onSend();
         }}
       />
     </div>

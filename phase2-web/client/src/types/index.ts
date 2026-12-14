@@ -21,6 +21,8 @@ export interface AlertState {
 export interface Settings {
   candidateName: string;
   defaultPosition: string;
+  defaultExperience: string;
+  currentCompany: string;
   defaultSubject: string;
   defaultBody: string;
   cooldownDays: number;

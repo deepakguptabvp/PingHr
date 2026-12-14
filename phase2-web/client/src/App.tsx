@@ -2,7 +2,11 @@ import { useEffect, useState } from "react";
 import { Header } from "./components/layout/Header";
 import { TabNavigation } from "./components/layout/TabNavigation";
 import { AlertBanner } from "./components/ui/AlertBanner";
-import { LoginScreen } from "./features/auth/LoginScreen";
+import {
+  GUEST_DEFAULT_SETTINGS,
+  GUEST_DEFAULT_STATS,
+} from "./constants/guestDefaults";
+import { LoginModal } from "./features/auth/LoginModal";
 import { AnalyticsTab } from "./features/dashboard/AnalyticsTab";
 import { HistoryTab } from "./features/history/HistoryTab";
 import { RecruitersTab } from "./features/recruiters/RecruitersTab";
@@ -29,24 +33,37 @@ import type {
   TabId,
 } from "./types";
 
+const DRAFT_STORAGE_KEY = "pinghr_send_draft";
+
 export default function App() {
   const { theme, toggleTheme } = useTheme();
   const [authLoading, setAuthLoading] = useState(true);
   const [googleAuthConfigured, setGoogleAuthConfigured] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [loginReason, setLoginReason] = useState<string | undefined>(undefined);
 
   const [tab, setTab] = useState<TabId>("send");
   const [loading, setLoading] = useState(false);
   const [alert, setAlert] = useState<AlertState | null>(null);
 
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [settings, setSettings] = useState<Settings>(GUEST_DEFAULT_SETTINGS);
+  const [stats, setStats] = useState<DashboardStats>(GUEST_DEFAULT_STATS);
   const [applications, setApplications] = useState<ApplicationItem[]>([]);
   const [recruiters, setRecruiters] = useState<RecruiterItem[]>([]);
 
-  const [position, setPosition] = useState("");
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
+  const [rawEmails, setRawEmails] = useState("");
+  const [position, setPosition] = useState(
+    GUEST_DEFAULT_SETTINGS.defaultPosition
+  );
+  const [experience, setExperience] = useState(
+    GUEST_DEFAULT_SETTINGS.defaultExperience
+  );
+  const [currentCompany, setCurrentCompany] = useState(
+    GUEST_DEFAULT_SETTINGS.currentCompany
+  );
+  const [subject, setSubject] = useState(GUEST_DEFAULT_SETTINGS.defaultSubject);
+  const [body, setBody] = useState(GUEST_DEFAULT_SETTINGS.defaultBody);
   const [sending, setSending] = useState(false);
   const [batchSummary, setBatchSummary] = useState<BatchSummary | null>(null);
 
@@ -58,10 +75,49 @@ export default function App() {
   );
 
   useEffect(() => {
+    if (authError) {
+      setLoginModalOpen(true);
+    }
+  }, [authError]);
+
+  useEffect(() => {
     if (!alert) return;
     const timer = setTimeout(() => setAlert(null), 5000);
     return () => clearTimeout(timer);
   }, [alert]);
+
+  function restoreDraftIfPresent(fallbackSettings: Settings) {
+    const rawDraft = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!rawDraft) {
+      setPosition(fallbackSettings.defaultPosition || "");
+      setExperience(fallbackSettings.defaultExperience || "");
+      setCurrentCompany(fallbackSettings.currentCompany || "");
+      setSubject(fallbackSettings.defaultSubject || "");
+      setBody(fallbackSettings.defaultBody || "");
+      return;
+    }
+    try {
+      const draft = JSON.parse(rawDraft);
+      setRawEmails(draft.rawEmails || "");
+      setPosition(draft.position || fallbackSettings.defaultPosition || "");
+      setExperience(
+        draft.experience || fallbackSettings.defaultExperience || ""
+      );
+      setCurrentCompany(
+        draft.currentCompany || fallbackSettings.currentCompany || ""
+      );
+      setSubject(draft.subject || fallbackSettings.defaultSubject || "");
+      setBody(draft.body || fallbackSettings.defaultBody || "");
+    } catch {
+      setPosition(fallbackSettings.defaultPosition || "");
+      setExperience(fallbackSettings.defaultExperience || "");
+      setCurrentCompany(fallbackSettings.currentCompany || "");
+      setSubject(fallbackSettings.defaultSubject || "");
+      setBody(fallbackSettings.defaultBody || "");
+    } finally {
+      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    }
+  }
 
   useEffect(() => {
     fetchAuthMe()
@@ -75,11 +131,10 @@ export default function App() {
             setStats(data.stats);
             setApplications(data.applications || []);
             setRecruiters(data.recruiters || []);
-            setPosition(data.settings.defaultPosition || "");
-            setSubject(data.settings.defaultSubject || "");
-            setBody(data.settings.defaultBody || "");
+            restoreDraftIfPresent(data.settings);
           });
         }
+        restoreDraftIfPresent(GUEST_DEFAULT_SETTINGS);
       })
       .catch((err) =>
         setAlert({
@@ -93,15 +148,39 @@ export default function App() {
       });
   }, []);
 
+  function saveDraftBeforeOAuth() {
+    sessionStorage.setItem(
+      DRAFT_STORAGE_KEY,
+      JSON.stringify({
+        rawEmails,
+        position,
+        experience,
+        currentCompany,
+        subject,
+        body,
+      })
+    );
+  }
+
+  function requireAuth(reason: string) {
+    setLoginReason(reason);
+    setLoginModalOpen(true);
+  }
+
   async function handleLogout() {
     try {
       await logoutUser();
       setUser(null);
-      setSettings(null);
-      setStats(null);
+      setSettings(GUEST_DEFAULT_SETTINGS);
+      setStats(GUEST_DEFAULT_STATS);
       setApplications([]);
       setRecruiters([]);
       setBatchSummary(null);
+      setPosition(GUEST_DEFAULT_SETTINGS.defaultPosition);
+      setExperience(GUEST_DEFAULT_SETTINGS.defaultExperience);
+      setCurrentCompany(GUEST_DEFAULT_SETTINGS.currentCompany);
+      setSubject(GUEST_DEFAULT_SETTINGS.defaultSubject);
+      setBody(GUEST_DEFAULT_SETTINGS.defaultBody);
       setAlert({ msg: "Logged out successfully.", isError: false });
     } catch (err) {
       setAlert({
@@ -111,15 +190,23 @@ export default function App() {
     }
   }
 
-  async function handleSend(rawEmails: string): Promise<boolean> {
+  async function handleSend(): Promise<boolean> {
     setSending(true);
     setAlert(null);
     try {
-      const data = await sendApplications({ rawEmails, position, subject, body });
+      const data = await sendApplications({
+        rawEmails,
+        position,
+        experience,
+        currentCompany,
+        subject,
+        body,
+      });
       setBatchSummary(data.summary);
       setStats(data.stats);
       setApplications(data.applications || []);
       setRecruiters(data.recruiters || []);
+      setRawEmails("");
       setAlert({
         msg: `Processed ${data.summary.totalEntered} email(s): ${data.summary.sent} sent.`,
         isError: false,
@@ -160,6 +247,8 @@ export default function App() {
       setSettings(data.settings);
       setStats(data.stats);
       setPosition(data.settings.defaultPosition);
+      setExperience(data.settings.defaultExperience);
+      setCurrentCompany(data.settings.currentCompany);
       setSubject(data.settings.defaultSubject);
       setBody(data.settings.defaultBody);
       setAlert({ msg: "Settings saved!", isError: false });
@@ -179,9 +268,10 @@ export default function App() {
     setAlert(null);
     try {
       const data = await uploadResumePdf(file);
-      setSettings((prev) =>
-        prev ? { ...prev, resumeFileName: data.resumeFileName } : prev
-      );
+      setSettings((prev) => ({
+        ...prev,
+        resumeFileName: data.resumeFileName,
+      }));
       setAlert({
         msg: `Resume uploaded: ${data.resumeFileName}`,
         isError: false,
@@ -199,20 +289,8 @@ export default function App() {
   if (authLoading || loading) {
     return (
       <div className="app-wallpaper min-h-screen flex items-center justify-center text-slate-600 dark:text-slate-300 font-medium">
-        Loading PingHR Phase 2...
+        Loading PingHR...
       </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <LoginScreen
-        googleAuthConfigured={googleAuthConfigured}
-        authError={authError}
-        alert={alert}
-        theme={theme}
-        onToggleTheme={toggleTheme}
-      />
     );
   }
 
@@ -224,6 +302,11 @@ export default function App() {
           stats={stats}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onOpenLogin={() =>
+            requireAuth(
+              "Sign in with your Gmail to send applications directly from your account."
+            )
+          }
           onLogout={handleLogout}
         />
         <TabNavigation activeTab={tab} onChange={setTab} />
@@ -231,20 +314,28 @@ export default function App() {
 
         {tab === "send" && (
           <SendApplicationsTab
+            isAuthenticated={Boolean(user)}
             settings={settings}
+            rawEmails={rawEmails}
             position={position}
+            experience={experience}
+            currentCompany={currentCompany}
             subject={subject}
             body={body}
             sending={sending}
             batchSummary={batchSummary}
+            onRawEmailsChange={setRawEmails}
             onPositionChange={setPosition}
+            onExperienceChange={setExperience}
+            onCurrentCompanyChange={setCurrentCompany}
             onSubjectChange={setSubject}
             onBodyChange={setBody}
+            onRequireAuth={requireAuth}
             onSend={handleSend}
           />
         )}
 
-        {tab === "dashboard" && stats && <AnalyticsTab stats={stats} />}
+        {tab === "dashboard" && <AnalyticsTab stats={stats} />}
 
         {tab === "history" && (
           <HistoryTab
@@ -255,18 +346,28 @@ export default function App() {
 
         {tab === "recruiters" && <RecruitersTab recruiters={recruiters} />}
 
-        {tab === "settings" && settings && (
+        {tab === "settings" && (
           <SettingsTab
             user={user}
-            gmailConnected={Boolean(stats?.gmailConnected)}
+            gmailConnected={Boolean(stats.gmailConnected)}
             settings={settings}
             saving={savingSettings}
             uploadingResume={uploadingResume}
+            onRequireAuth={requireAuth}
             onSave={handleSaveSettings}
             onUploadResume={handleResumeUpload}
           />
         )}
       </div>
+
+      <LoginModal
+        open={loginModalOpen}
+        googleAuthConfigured={googleAuthConfigured}
+        authError={authError}
+        reason={loginReason}
+        onBeforeRedirect={saveDraftBeforeOAuth}
+        onClose={() => setLoginModalOpen(false)}
+      />
     </div>
   );
 }

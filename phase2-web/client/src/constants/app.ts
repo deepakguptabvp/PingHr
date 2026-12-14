@@ -8,3 +8,11 @@ export const APP_STATUSES = [
   "Skipped",
   "Pending",
 ] as const;
+
+export const POSITION_OPTIONS = [
+  "Frontend Developer",
+  "Backend Developer",
+  "MERN Stack Developer",
+  "MEAN Stack Developer",
+  "Full Stack Developer",
+] as const;

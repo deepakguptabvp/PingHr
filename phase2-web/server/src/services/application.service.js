@@ -34,7 +34,7 @@ function buildRecentEmailMap(applications, cooldownDays) {
 
 export async function processBatchSend(
   user,
-  { rawEmails, position, subject, body }
+  { rawEmails, position, experience, currentCompany, subject, body }
 ) {
   const tokens = parseEmailTokens(rawEmails);
   if (tokens.length === 0) {
@@ -51,6 +51,10 @@ export async function processBatchSend(
 
   const finalPosition =
     String(position || "").trim() || settings.defaultPosition;
+  const finalExperience =
+    String(experience || "").trim() || settings.defaultExperience;
+  const finalCurrentCompany =
+    String(currentCompany || "").trim() || settings.currentCompany || "";
   const subjectTpl = String(subject || "").trim() || settings.defaultSubject;
   const bodyTpl = String(body || "").trim() || settings.defaultBody;
 
@@ -145,10 +149,14 @@ export async function processBatchSend(
     const finalSubject = applyTemplate(subjectTpl, {
       position: finalPosition,
       companyName: companyText,
+      experience: finalExperience,
+      currentCompany: finalCurrentCompany,
     });
     const finalBody = applyTemplate(bodyTpl, {
       position: finalPosition,
       companyName: companyText,
+      experience: finalExperience,
+      currentCompany: finalCurrentCompany,
     });
 
     try {
