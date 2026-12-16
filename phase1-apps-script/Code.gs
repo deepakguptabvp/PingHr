@@ -289,7 +289,7 @@ function sendApplications(payload) {
     ? Utilities.formatDate(
         new Date(rawSchedMs),
         Session.getScriptTimeZone(),
-        "dd/MM/yyyy hh:mm a",
+        "dd-MM-yyyy hh:mm a",
       )
     : "";
 
@@ -971,13 +971,13 @@ function getScheduledJobs_() {
         ? Utilities.formatDate(
             new Date(schedMs),
             Session.getScriptTimeZone(),
-            "dd/MM/yyyy hh:mm a",
+            "dd-MM-yyyy hh:mm a",
           )
         : rows[i][1] instanceof Date
         ? Utilities.formatDate(
             rows[i][1],
             Session.getScriptTimeZone(),
-            "dd/MM/yyyy hh:mm a",
+            "dd-MM-yyyy hh:mm a",
           )
         : String(rows[i][1] || "");
 
