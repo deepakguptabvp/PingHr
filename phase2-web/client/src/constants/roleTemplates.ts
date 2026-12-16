@@ -10,7 +10,7 @@ export const ROLE_TEMPLATES: Record<string, RoleTemplate> = {
     subject: DEFAULT_SUBJECT,
     body: `Dear Hiring Team,
 
-I am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.
+I am writing to express my interest in the **{{position}}** opportunity at your organization.
 
 Currently, I am working with **{{currentCompany}}**, where I have contributed to building scalable, production-ready web applications, clean UI architectures, and seamless user experiences.
 
@@ -33,7 +33,7 @@ Please find my resume attached for your consideration. I would welcome the oppor
     subject: DEFAULT_SUBJECT,
     body: `Dear Hiring Team,
 
-I am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.
+I am writing to express my interest in the **{{position}}** opportunity at your organization.
 
 Currently, I am working with **{{currentCompany}}**, where I have contributed to designing scalable REST APIs, role-based access control, authentication flows, and database-driven backend workflows.
 
@@ -56,7 +56,7 @@ Please find my resume attached for your consideration. I would welcome the oppor
     subject: DEFAULT_SUBJECT,
     body: `Dear Hiring Team,
 
-I am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.
+I am writing to express my interest in the **{{position}}** opportunity at your organization.
 
 Currently, I am working with **{{currentCompany}}**, where I have contributed to end-to-end web applications—building responsive React/Next.js interfaces, scalable Node.js/Express APIs, and MongoDB data models.
 
@@ -79,7 +79,7 @@ Please find my resume attached for your consideration. I would welcome the oppor
     subject: DEFAULT_SUBJECT,
     body: `Dear Hiring Team,
 
-I am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.
+I am writing to express my interest in the **{{position}}** opportunity at your organization.
 
 Currently, I am working with **{{currentCompany}}**, where I have contributed to enterprise web applications—building modular UI components, role-based dashboards, REST API integrations, and scalable backend services.
 
@@ -102,7 +102,7 @@ Please find my resume attached for your consideration. I would welcome the oppor
     subject: DEFAULT_SUBJECT,
     body: `Dear Hiring Team,
 
-I am writing to express my interest in the **{{position}}** opportunity at **{{companyName}}**.
+I am writing to express my interest in the **{{position}}** opportunity at your organization.
 
 Currently, I am working with **{{currentCompany}}**, where I have contributed to full-lifecycle web applications—architecting scalable frontend UIs, RESTful backend services, authentication, and database schemas.
 
