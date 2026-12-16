@@ -289,7 +289,7 @@ function sendApplications(payload) {
     ? Utilities.formatDate(
         new Date(rawSchedMs),
         Session.getScriptTimeZone(),
-        "yyyy-MM-dd hh:mm a",
+        "dd/MM/yyyy hh:mm a",
       )
     : "";
 
@@ -966,9 +966,24 @@ function getScheduledJobs_() {
   for (let i = rows.length - 1; i >= 1 && items.length < 30; i--) {
     const status = String(rows[i][8] || "");
     if (status === "Pending" || status === "Sent" || status === "Failed") {
+      const schedMs = Number(rows[i][2]);
+      const formattedSched = !isNaN(schedMs) && schedMs > 0
+        ? Utilities.formatDate(
+            new Date(schedMs),
+            Session.getScriptTimeZone(),
+            "dd/MM/yyyy hh:mm a",
+          )
+        : rows[i][1] instanceof Date
+        ? Utilities.formatDate(
+            rows[i][1],
+            Session.getScriptTimeZone(),
+            "dd/MM/yyyy hh:mm a",
+          )
+        : String(rows[i][1] || "");
+
       items.push({
         jobId: String(rows[i][0] || ""),
-        scheduledFor: String(rows[i][1] || ""),
+        scheduledFor: formattedSched,
         email: String(rows[i][3] || ""),
         company: String(rows[i][4] || ""),
         position: String(rows[i][5] || ""),

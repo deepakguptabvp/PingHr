@@ -461,6 +461,7 @@
             <table>
               <thead>
                 <tr>
+                  <th>S.No.</th>
                   <th>Scheduled For</th>
                   <th>Recruiter Email</th>
                   <th>Company</th>
@@ -479,6 +480,7 @@
             <table>
               <thead>
                 <tr>
+                  <th>S.No.</th>
                   <th>Date</th>
                   <th>Recruiter Email</th>
                   <th>Company</th>
@@ -634,9 +636,13 @@
         const h12 = String(document.getElementById("schedHour").value).padStart(2, "0");
         const min = String(document.getElementById("schedMinute").value).padStart(2, "0");
         const ampm = document.getElementById("schedAmPm").value;
-        el.textContent = dateVal
-          ? `Scheduled for: ${dateVal} at ${h12}:${min} ${ampm} (auto-sent within ~5 mins)`
-          : "Please select a valid date.";
+        if (!dateVal) {
+          el.textContent = "Please select a valid date.";
+          return;
+        }
+        const parts = dateVal.split("-");
+        const ddmmyyyy = `${parts[2]}/${parts[1]}/${parts[0]}`;
+        el.textContent = `Scheduled for: ${ddmmyyyy} ${h12}:${min} ${ampm} (auto-sent within ~5 mins)`;
       }
 
       function populateApp(data) {
@@ -688,7 +694,6 @@
           { label: "This Month", val: stats.appliedMonth },
           { label: "Unique Recruiters", val: stats.totalRecruiters },
           { label: "Pending Follow-ups", val: stats.pendingFollowups },
-          { label: "Interviews", val: stats.interviews },
         ];
 
         document.getElementById("dashboardStats").innerHTML = cards
@@ -705,12 +710,12 @@
       function renderHistory(items) {
         const tbody = document.getElementById("historyTableBody");
         if (!items.length) {
-          tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No applications logged yet.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">No applications logged yet.</td></tr>';
           return;
         }
 
         tbody.innerHTML = items
-          .map((item) => {
+          .map((item, idx) => {
             const badgeClass =
               item.emailStatus === "Sent"
                 ? "badge-sent"
@@ -718,22 +723,24 @@
                 ? "badge-dup"
                 : "badge-err";
 
-            const options = APP_STATUSES.map(
-              (st) => `<option value="${st}" ${st === item.appStatus ? "selected" : ""}>${st}</option>`
-            ).join("");
+            const appBadgeClass =
+              item.appStatus === "Applied" || item.appStatus === "Offer Received" || item.appStatus === "Shortlisted"
+                ? "badge-sched"
+                : item.appStatus === "Skipped" || item.appStatus === "Pending"
+                ? "badge-dup"
+                : item.appStatus === "Rejected"
+                ? "badge-err"
+                : "badge-sent";
 
             return `
               <tr>
+                <td style="color:#64748b; font-weight:600;">${idx + 1}</td>
                 <td>${escapeHtml(item.date)}</td>
                 <td>${escapeHtml(item.email)}</td>
                 <td>${escapeHtml(item.company)}</td>
                 <td>${escapeHtml(item.position)}</td>
                 <td><span class="badge ${badgeClass}">${escapeHtml(item.emailStatus)}</span></td>
-                <td>
-                  <select onchange="handleStatusChange(${item.sheetRow}, this.value)">
-                    ${options}
-                  </select>
-                </td>
+                <td><span class="badge ${appBadgeClass}">${escapeHtml(item.appStatus)}</span></td>
               </tr>`;
           })
           .join("");
@@ -817,11 +824,11 @@
       function renderScheduledJobs(jobs) {
         const tbody = document.getElementById("scheduledTableBody");
         if (!jobs || !jobs.length) {
-          tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No scheduled applications yet. Enable "Schedule Date &amp; Time" in Send Applications to queue emails.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b;">No scheduled applications yet. Enable "Schedule Date &amp; Time" in Send Applications to queue emails.</td></tr>';
           return;
         }
         tbody.innerHTML = jobs
-          .map((j) => {
+          .map((j, idx) => {
             const cls =
               j.status === "Sent"
                 ? "badge-sent"
@@ -834,6 +841,7 @@
                 : `<span style="color:#64748b; font-size:12px;">${escapeHtml(j.notes)}</span>`;
             return `
               <tr>
+                <td style="color:#64748b; font-weight:600;">${idx + 1}</td>
                 <td>${escapeHtml(j.scheduledFor)}</td>
                 <td>${escapeHtml(j.email)}</td>
                 <td>${escapeHtml(j.company)}</td>
