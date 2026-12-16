@@ -272,6 +272,62 @@
         color: var(--err-text);
       }
 
+      .badge-sched {
+        background: #e0f2fe;
+        color: #0369a1;
+      }
+
+      .sched-box {
+        background: #f8fafc;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 16px;
+      }
+
+      .sched-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+        margin-bottom: 0;
+      }
+
+      .sched-toggle input {
+        width: auto;
+        cursor: pointer;
+      }
+
+      .sched-controls {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr 1fr 1fr;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .btn-sm-cancel {
+        background: #fee2e2;
+        color: #991b1b;
+        border: none;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      input[type="date"] {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 14px;
+        color: var(--text);
+        background: #fff;
+      }
+
       .alert {
         padding: 10px 14px;
         border-radius: 8px;
@@ -345,6 +401,37 @@
             <textarea id="body" rows="7"></textarea>
           </div>
 
+          <div class="sched-box">
+            <label class="sched-toggle">
+              <input type="checkbox" id="enableSchedule" onchange="toggleScheduleBox()" />
+              <span>Schedule Date &amp; Time (12-Hour AM / PM)</span>
+            </label>
+            <div id="scheduleFields" class="hidden">
+              <div class="sched-controls">
+                <div>
+                  <label for="schedDate">Date</label>
+                  <input type="date" id="schedDate" onchange="updateSchedulePreview()" />
+                </div>
+                <div>
+                  <label for="schedHour">Hour</label>
+                  <select id="schedHour" onchange="updateSchedulePreview()"></select>
+                </div>
+                <div>
+                  <label for="schedMinute">Minute</label>
+                  <select id="schedMinute" onchange="updateSchedulePreview()"></select>
+                </div>
+                <div>
+                  <label for="schedAmPm">AM / PM</label>
+                  <select id="schedAmPm" onchange="updateSchedulePreview()">
+                    <option value="AM">AM</option>
+                    <option value="PM">PM</option>
+                  </select>
+                </div>
+              </div>
+              <div class="hint" id="schedPreviewText" style="margin-top: 8px; color: #0369a1; font-weight: 600;"></div>
+            </div>
+          </div>
+
           <button class="btn" id="sendBtn" onclick="handleSend()">Send Applications</button>
         </div>
 
@@ -368,6 +455,24 @@
       <!-- TAB 2: DASHBOARD & HISTORY -->
       <div id="tab-history" class="hidden">
         <div class="stats-grid" id="dashboardStats"></div>
+        <div id="scheduledCard" class="card">
+          <h3 style="margin-bottom: 12px;">Scheduled Queue</h3>
+          <div style="overflow-x: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Scheduled For</th>
+                  <th>Recruiter Email</th>
+                  <th>Company</th>
+                  <th>Position</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="scheduledTableBody"></tbody>
+            </table>
+          </div>
+        </div>
         <div class="card">
           <h3 style="margin-bottom: 12px;">Recent Applications</h3>
           <div style="overflow-x: auto;">
@@ -451,11 +556,88 @@
       ];
 
       window.onload = function () {
+        initScheduleControls();
         google.script.run
           .withSuccessHandler(populateApp)
           .withFailureHandler((err) => showAlert(err.message, true))
           .getInitialData();
       };
+
+      function initScheduleControls() {
+        const hourSel = document.getElementById("schedHour");
+        const minSel = document.getElementById("schedMinute");
+
+        for (let h = 1; h <= 12; h++) {
+          const val = String(h).padStart(2, "0");
+          hourSel.innerHTML += `<option value="${h}">${val}</option>`;
+        }
+        for (let m = 0; m < 60; m++) {
+          const val = String(m).padStart(2, "0");
+          minSel.innerHTML += `<option value="${m}">${val}</option>`;
+        }
+
+        const future = new Date(Date.now() + 15 * 60 * 1000);
+        const yyyy = future.getFullYear();
+        const mm = String(future.getMonth() + 1).padStart(2, "0");
+        const dd = String(future.getDate()).padStart(2, "0");
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        const dateInput = document.getElementById("schedDate");
+        dateInput.value = dateStr;
+        dateInput.min = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, "0")}-${String(new Date().getDate()).padStart(2, "0")}`;
+
+        let h24 = future.getHours();
+        const ampm = h24 >= 12 ? "PM" : "AM";
+        let h12 = h24 % 12;
+        if (h12 === 0) h12 = 12;
+
+        hourSel.value = String(h12);
+        minSel.value = String(future.getMinutes());
+        document.getElementById("schedAmPm").value = ampm;
+        updateSchedulePreview();
+      }
+
+      function toggleScheduleBox() {
+        const enabled = document.getElementById("enableSchedule").checked;
+        document.getElementById("scheduleFields").classList.toggle("hidden", !enabled);
+        document.getElementById("sendBtn").textContent = enabled
+          ? "Schedule Applications"
+          : "Send Applications";
+        updateSchedulePreview();
+      }
+
+      function computeScheduledTimestampMs() {
+        const dateVal = document.getElementById("schedDate").value;
+        const h12 = parseInt(document.getElementById("schedHour").value, 10);
+        const min = parseInt(document.getElementById("schedMinute").value, 10);
+        const ampm = document.getElementById("schedAmPm").value;
+        if (!dateVal) return 0;
+
+        const parts = dateVal.split("-");
+        let h24 = h12 % 12;
+        if (ampm === "PM") h24 += 12;
+
+        const dt = new Date(
+          parseInt(parts[0], 10),
+          parseInt(parts[1], 10) - 1,
+          parseInt(parts[2], 10),
+          h24,
+          min,
+          0,
+          0
+        );
+        return dt.getTime();
+      }
+
+      function updateSchedulePreview() {
+        const el = document.getElementById("schedPreviewText");
+        const dateVal = document.getElementById("schedDate").value;
+        const h12 = String(document.getElementById("schedHour").value).padStart(2, "0");
+        const min = String(document.getElementById("schedMinute").value).padStart(2, "0");
+        const ampm = document.getElementById("schedAmPm").value;
+        el.textContent = dateVal
+          ? `Scheduled for: ${dateVal} at ${h12}:${min} ${ampm} (auto-sent within ~5 mins)`
+          : "Please select a valid date.";
+      }
 
       function populateApp(data) {
         const s = data.settings || {};
@@ -477,6 +659,7 @@
 
         updateResumeLabel(data.resumeInfo);
         renderStats(data.stats);
+        renderScheduledJobs(data.scheduledJobs || []);
         renderHistory(data.recentApplications || []);
       }
 
@@ -562,34 +745,50 @@
         const position = document.getElementById("position").value;
         const subject = document.getElementById("subject").value;
         const body = document.getElementById("body").value;
+        const isScheduled = document.getElementById("enableSchedule").checked;
+        const scheduledTimestampMs = isScheduled ? computeScheduledTimestampMs() : 0;
+
+        if (isScheduled && (!scheduledTimestampMs || scheduledTimestampMs <= Date.now())) {
+          showAlert("Please select a future date & time for scheduling.", true);
+          return;
+        }
 
         btn.disabled = true;
-        btn.textContent = "Sending...";
+        btn.textContent = isScheduled ? "Scheduling..." : "Sending...";
         hideAlert();
 
         google.script.run
           .withSuccessHandler((res) => {
             btn.disabled = false;
-            btn.textContent = "Send Applications";
+            btn.textContent = isScheduled ? "Schedule Applications" : "Send Applications";
             renderBatchResult(res.summary);
             renderStats(res.stats);
+            renderScheduledJobs(res.scheduledJobs || []);
             renderHistory(res.recentApplications || []);
             document.getElementById("rawEmails").value = "";
-            showAlert(`Done! Sent ${res.summary.sent} application(s).`, false);
+            if (isScheduled) {
+              showAlert(`Scheduled ${res.summary.scheduled} application(s) for ${res.summary.scheduledFor}!`, false);
+            } else {
+              showAlert(`Done! Sent ${res.summary.sent} application(s).`, false);
+            }
           })
           .withFailureHandler((err) => {
             btn.disabled = false;
-            btn.textContent = "Send Applications";
+            btn.textContent = isScheduled ? "Schedule Applications" : "Send Applications";
             showAlert(err.message, true);
           })
-          .sendApplications({ rawEmails, position, subject, body });
+          .sendApplications({ rawEmails, position, subject, body, scheduledTimestampMs });
       }
 
       function renderBatchResult(summary) {
         document.getElementById("resultCard").classList.remove("hidden");
+        const sentOrSchedLabel = summary.scheduled > 0 ? "Scheduled" : "Sent";
+        const sentOrSchedVal = summary.scheduled > 0 ? summary.scheduled : summary.sent;
+        const sentOrSchedColor = summary.scheduled > 0 ? "#0369a1" : "#166534";
+
         document.getElementById("batchSummaryStats").innerHTML = `
           <div class="stat-card"><div class="stat-label">Entered</div><div class="stat-val">${summary.totalEntered}</div></div>
-          <div class="stat-card"><div class="stat-label">Sent</div><div class="stat-val" style="color:#166534;">${summary.sent}</div></div>
+          <div class="stat-card"><div class="stat-label">${sentOrSchedLabel}</div><div class="stat-val" style="color:${sentOrSchedColor};">${sentOrSchedVal}</div></div>
           <div class="stat-card"><div class="stat-label">Duplicate Skipped</div><div class="stat-val" style="color:#854d0e;">${summary.duplicateSkipped}</div></div>
           <div class="stat-card"><div class="stat-label">Failed / Invalid</div><div class="stat-val" style="color:#991b1b;">${summary.failed + summary.invalid}</div></div>
         `;
@@ -597,7 +796,13 @@
         document.getElementById("batchResultBody").innerHTML = summary.details
           .map((d) => {
             const cls =
-              d.status === "Sent" ? "badge-sent" : d.status === "Duplicate" ? "badge-dup" : "badge-err";
+              d.status === "Sent"
+                ? "badge-sent"
+                : d.status === "Scheduled"
+                ? "badge-sched"
+                : d.status === "Duplicate"
+                ? "badge-dup"
+                : "badge-err";
             return `
               <tr>
                 <td>${escapeHtml(d.email)}</td>
@@ -607,6 +812,47 @@
               </tr>`;
           })
           .join("");
+      }
+
+      function renderScheduledJobs(jobs) {
+        const tbody = document.getElementById("scheduledTableBody");
+        if (!jobs || !jobs.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b;">No scheduled applications yet. Enable "Schedule Date &amp; Time" in Send Applications to queue emails.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = jobs
+          .map((j) => {
+            const cls =
+              j.status === "Sent"
+                ? "badge-sent"
+                : j.status === "Pending"
+                ? "badge-sched"
+                : "badge-err";
+            const actionHtml =
+              j.status === "Pending"
+                ? `<button class="btn-sm-cancel" onclick="handleCancelScheduled('${escapeHtml(j.jobId)}')">Cancel</button>`
+                : `<span style="color:#64748b; font-size:12px;">${escapeHtml(j.notes)}</span>`;
+            return `
+              <tr>
+                <td>${escapeHtml(j.scheduledFor)}</td>
+                <td>${escapeHtml(j.email)}</td>
+                <td>${escapeHtml(j.company)}</td>
+                <td>${escapeHtml(j.position)}</td>
+                <td><span class="badge ${cls}">${escapeHtml(j.status)}</span></td>
+                <td>${actionHtml}</td>
+              </tr>`;
+          })
+          .join("");
+      }
+
+      function handleCancelScheduled(jobId) {
+        google.script.run
+          .withSuccessHandler((res) => {
+            renderScheduledJobs(res.scheduledJobs || []);
+            showAlert("Scheduled application cancelled.", false);
+          })
+          .withFailureHandler((err) => showAlert(err.message, true))
+          .cancelScheduledJob(jobId);
       }
 
       function handleStatusChange(sheetRow, newStatus) {

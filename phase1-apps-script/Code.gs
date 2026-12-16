@@ -9,6 +9,7 @@ const SHEET_NAMES = {
   RECRUITERS: "Recruiters",
   DAILY_REPORT: "Daily Report",
   SETTINGS: "Settings",
+  SCHEDULED: "Scheduled",
 };
 
 const DEFAULT_SETTINGS = [
@@ -46,6 +47,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu("PingHR")
     .addItem("Initialize / Repair Sheets", "setupSheets")
+    .addItem("Process Scheduled Queue Now", "processScheduledQueue")
     .addItem("Show Web App URL", "showWebAppUrl")
     .addToUi();
 }
@@ -129,6 +131,24 @@ function setupSheets() {
       .setValues(DEFAULT_SETTINGS);
     settingsSheet.autoResizeColumns(1, 2);
   }
+
+  ensureSheet_(
+    ss,
+    SHEET_NAMES.SCHEDULED,
+    [
+      "Job ID",
+      "Scheduled For",
+      "ScheduledMs",
+      "Recruiter Email",
+      "Company",
+      "Position",
+      "Subject",
+      "Body",
+      "Status",
+      "Notes",
+    ],
+    "#0284c7",
+  );
 }
 
 function ensureSheet_(ss, name, headers, headerColor) {
@@ -169,12 +189,14 @@ function getInitialData() {
   const resumeInfo = getResumeMetadata_(settings["Resume File ID"]);
   const stats = computeDashboardStats_(settings);
   const recentApplications = getRecentApplications_(25);
+  const scheduledJobs = getScheduledJobs_();
 
   return {
     settings,
     resumeInfo,
     stats,
     recentApplications,
+    scheduledJobs,
   };
 }
 
@@ -254,6 +276,23 @@ function sendApplications(payload) {
     throw new Error("Please paste at least one recruiter email address.");
   }
 
+  const rawSchedMs =
+    payload && payload.scheduledTimestampMs
+      ? Number(payload.scheduledTimestampMs)
+      : 0;
+  const isScheduled = rawSchedMs > 0;
+  if (isScheduled && (isNaN(rawSchedMs) || rawSchedMs <= Date.now())) {
+    throw new Error("Please select a future date & time for scheduling.");
+  }
+
+  const scheduledForStr = isScheduled
+    ? Utilities.formatDate(
+        new Date(rawSchedMs),
+        Session.getScriptTimeZone(),
+        "yyyy-MM-dd hh:mm a",
+      )
+    : "";
+
   const todayStr = formatDate_(new Date());
   const nowTimestamp = Utilities.formatDate(
     new Date(),
@@ -271,13 +310,16 @@ function sendApplications(payload) {
   const summary = {
     totalEntered: parsedTokens.length,
     sent: 0,
+    scheduled: 0,
     duplicateSkipped: 0,
     invalid: 0,
     failed: 0,
+    scheduledFor: scheduledForStr,
     details: [],
   };
 
   const appSheet = ss.getSheetByName(SHEET_NAMES.APPLICATIONS);
+  const schedSheet = ss.getSheetByName(SHEET_NAMES.SCHEDULED);
 
   for (const token of parsedTokens) {
     const email = token.toLowerCase();
@@ -351,6 +393,30 @@ function sendApplications(payload) {
       companyName: companyText,
     });
 
+    if (isScheduled) {
+      const jobId = Utilities.getUuid().slice(0, 8);
+      schedSheet.appendRow([
+        jobId,
+        scheduledForStr,
+        rawSchedMs,
+        email,
+        company,
+        position,
+        finalSubject,
+        finalBody,
+        "Pending",
+        "Waiting for scheduled time",
+      ]);
+      summary.scheduled++;
+      summary.details.push({
+        email,
+        company,
+        status: "Scheduled",
+        reason: `Queued for ${scheduledForStr}`,
+      });
+      continue;
+    }
+
     try {
       const mailOptions = {
         name: candidateName,
@@ -407,12 +473,17 @@ function sendApplications(payload) {
     }
   }
 
-  updateDailyReport_(ss, todayStr, summary);
+  if (isScheduled && summary.scheduled > 0) {
+    ensureScheduledTrigger_();
+  } else {
+    updateDailyReport_(ss, todayStr, summary);
+  }
 
   return {
     summary,
     stats: computeDashboardStats_(settings),
     recentApplications: getRecentApplications_(25),
+    scheduledJobs: getScheduledJobs_(),
   };
 }
 
@@ -510,7 +581,9 @@ function formatHtmlBody_(plainText) {
 
   const paragraphs = escaped
     .split(/\n{2,}/)
-    .map((p) => `<p style="margin: 0 0 12px 0;">${p.replace(/\n/g, "<br>")}</p>`)
+    .map(
+      (p) => `<p style="margin: 0 0 12px 0;">${p.replace(/\n/g, "<br>")}</p>`,
+    )
     .join("");
 
   return `<div style="font-family: Roboto, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.65; color: #222222;">${paragraphs}</div>`;
@@ -695,4 +768,236 @@ function normalizeCellDate_(val) {
   if (!val) return "";
   if (val instanceof Date) return formatDate_(val);
   return String(val).trim();
+}
+
+/* -------------------- Scheduled Queue & Trigger -------------------- */
+
+/**
+ * Runs via time-driven trigger (every 5 mins when queue is non-empty).
+ * Sends any Pending scheduled applications whose scheduled time has arrived,
+ * then removes the trigger automatically once no Pending jobs remain.
+ */
+function processScheduledQueue() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+
+  try {
+    setupSheets();
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const schedSheet = ss.getSheetByName(SHEET_NAMES.SCHEDULED);
+    const appSheet = ss.getSheetByName(SHEET_NAMES.APPLICATIONS);
+    const rows = schedSheet.getDataRange().getValues();
+    if (rows.length <= 1) {
+      deleteScheduledTriggers_();
+      return;
+    }
+
+    const settings = getSettingsMap_();
+    const candidateName = settings["Candidate Name"] || "Deepak Gupta";
+    const followupDays = Math.max(
+      1,
+      parseInt(settings["Follow-up Reminder Days"], 10) || 7,
+    );
+    const dailyLimit = Math.max(1, parseInt(settings["Daily Limit"], 10) || 50);
+    const resumeFileId = String(settings["Resume File ID"] || "").trim();
+
+    let resumeBlob = null;
+    if (resumeFileId) {
+      try {
+        resumeBlob = DriveApp.getFileById(resumeFileId).getBlob();
+      } catch (e) {
+        resumeBlob = null;
+      }
+    }
+
+    const nowMs = Date.now();
+    const todayStr = formatDate_(new Date());
+    const nowTimestamp = Utilities.formatDate(
+      new Date(),
+      Session.getScriptTimeZone(),
+      "yyyy-MM-dd HH:mm:ss",
+    );
+    const followupDateStr = formatDate_(
+      new Date(nowMs + followupDays * 24 * 60 * 60 * 1000),
+    );
+
+    let sentTodayCount = countSentToday_(ss, todayStr);
+    let pendingRemaining = 0;
+    const batchSummary = {
+      sent: 0,
+      failed: 0,
+      duplicateSkipped: 0,
+      invalid: 0,
+    };
+
+    for (let i = 1; i < rows.length; i++) {
+      const status = String(rows[i][8] || "").trim();
+      if (status !== "Pending") continue;
+
+      const scheduledMs = Number(rows[i][2]) || 0;
+      if (scheduledMs > nowMs) {
+        pendingRemaining++;
+        continue;
+      }
+
+      const email = String(rows[i][3] || "")
+        .trim()
+        .toLowerCase();
+      const company = String(rows[i][4] || "").trim();
+      const position = String(rows[i][5] || "").trim();
+      const finalSubject = String(rows[i][6] || "");
+      const finalBody = String(rows[i][7] || "");
+
+      if (sentTodayCount >= dailyLimit) {
+        schedSheet.getRange(i + 1, 9).setValue("Failed");
+        schedSheet
+          .getRange(i + 1, 10)
+          .setValue(`Daily limit (${dailyLimit}) reached`);
+        batchSummary.failed++;
+        continue;
+      }
+
+      try {
+        const mailOptions = {
+          name: candidateName,
+          htmlBody: formatHtmlBody_(finalBody),
+        };
+        if (resumeBlob) {
+          mailOptions.attachments = [resumeBlob];
+        }
+        const plainFallback = finalBody.replace(/\*\*(.+?)\*\*/g, "$1");
+        GmailApp.sendEmail(email, finalSubject, plainFallback, mailOptions);
+
+        sentTodayCount++;
+        batchSummary.sent++;
+        schedSheet.getRange(i + 1, 9).setValue("Sent");
+        schedSheet.getRange(i + 1, 10).setValue(`Sent at ${nowTimestamp}`);
+
+        appSheet.appendRow([
+          todayStr,
+          nowTimestamp,
+          email,
+          company,
+          position,
+          finalSubject,
+          "Sent",
+          "Applied",
+          followupDateStr,
+          resumeBlob
+            ? "Scheduled send (Resume attached)"
+            : "Scheduled send (No attachment)",
+        ]);
+        upsertRecruiter_(ss, email, company, todayStr, "Applied");
+      } catch (err) {
+        batchSummary.failed++;
+        const errMsg =
+          err && err.message ? err.message : "Scheduled Gmail send error";
+        schedSheet.getRange(i + 1, 9).setValue("Failed");
+        schedSheet.getRange(i + 1, 10).setValue(errMsg);
+
+        appSheet.appendRow([
+          todayStr,
+          nowTimestamp,
+          email,
+          company,
+          position,
+          finalSubject,
+          "Failed",
+          "Pending",
+          "",
+          errMsg,
+        ]);
+      }
+    }
+
+    if (batchSummary.sent > 0 || batchSummary.failed > 0) {
+      updateDailyReport_(ss, todayStr, batchSummary);
+    }
+
+    if (pendingRemaining === 0) {
+      deleteScheduledTriggers_();
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function cancelScheduledJob(jobId) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const schedSheet = ss.getSheetByName(SHEET_NAMES.SCHEDULED);
+  if (!schedSheet) throw new Error("Scheduled sheet not found.");
+
+  const rows = schedSheet.getDataRange().getValues();
+  let found = false;
+  let pendingLeft = 0;
+
+  for (let i = 1; i < rows.length; i++) {
+    const rowId = String(rows[i][0] || "");
+    const status = String(rows[i][8] || "");
+    if (rowId === jobId && status === "Pending") {
+      schedSheet.getRange(i + 1, 9).setValue("Cancelled");
+      schedSheet.getRange(i + 1, 10).setValue("Cancelled from Web App");
+      found = true;
+    } else if (status === "Pending") {
+      pendingLeft++;
+    }
+  }
+
+  if (!found) {
+    throw new Error("Pending scheduled job not found.");
+  }
+  if (pendingLeft === 0) {
+    deleteScheduledTriggers_();
+  }
+
+  return {
+    ok: true,
+    scheduledJobs: getScheduledJobs_(),
+  };
+}
+
+function getScheduledJobs_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const schedSheet = ss.getSheetByName(SHEET_NAMES.SCHEDULED);
+  if (!schedSheet) return [];
+
+  const rows = schedSheet.getDataRange().getValues();
+  const items = [];
+  for (let i = rows.length - 1; i >= 1 && items.length < 30; i--) {
+    const status = String(rows[i][8] || "");
+    if (status === "Pending" || status === "Sent" || status === "Failed") {
+      items.push({
+        jobId: String(rows[i][0] || ""),
+        scheduledFor: String(rows[i][1] || ""),
+        email: String(rows[i][3] || ""),
+        company: String(rows[i][4] || ""),
+        position: String(rows[i][5] || ""),
+        status,
+        notes: String(rows[i][9] || ""),
+      });
+    }
+  }
+  return items;
+}
+
+function ensureScheduledTrigger_() {
+  const triggers = ScriptApp.getProjectTriggers();
+  const alreadyExists = triggers.some(
+    (t) => t.getHandlerFunction() === "processScheduledQueue",
+  );
+  if (!alreadyExists) {
+    ScriptApp.newTrigger("processScheduledQueue")
+      .timeBased()
+      .everyMinutes(5)
+      .create();
+  }
+}
+
+function deleteScheduledTriggers_() {
+  const triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach((t) => {
+    if (t.getHandlerFunction() === "processScheduledQueue") {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
 }
