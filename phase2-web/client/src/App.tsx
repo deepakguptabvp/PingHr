@@ -14,6 +14,7 @@ import {
 } from "./constants/roleTemplates";
 import { LoginModal } from "./features/auth/LoginModal";
 import { AnalyticsTab } from "./features/dashboard/AnalyticsTab";
+import { HowItWorksTab } from "./features/guide/HowItWorksTab";
 import { HistoryTab } from "./features/history/HistoryTab";
 import { RecruitersTab } from "./features/recruiters/RecruitersTab";
 import { SendApplicationsTab } from "./features/send/SendApplicationsTab";
@@ -440,6 +441,8 @@ export default function App() {
             onUploadResume={handleResumeUpload}
           />
         )}
+
+        {tab === "how-it-works" && <HowItWorksTab onNavigate={setTab} />}
       </div>
 
       <Footer />

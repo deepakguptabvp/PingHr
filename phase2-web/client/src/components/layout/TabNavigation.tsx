@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  HelpCircle,
   History,
   Send,
   Settings as SettingsIcon,
@@ -18,6 +19,7 @@ const TABS: { id: TabId; label: string; icon: typeof Send }[] = [
   { id: "history", label: "History & Pipeline", icon: History },
   { id: "recruiters", label: "Recruiters CRM", icon: Users },
   { id: "settings", label: "Settings", icon: SettingsIcon },
+  { id: "how-it-works", label: "How it Works", icon: HelpCircle },
 ];
 
 export function TabNavigation({ activeTab, onChange }: TabNavigationProps) {

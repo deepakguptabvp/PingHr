@@ -1,4 +1,10 @@
-export type TabId = "send" | "dashboard" | "history" | "recruiters" | "settings";
+export type TabId =
+  | "send"
+  | "dashboard"
+  | "history"
+  | "recruiters"
+  | "settings"
+  | "how-it-works";
 
 export interface AuthUser {
   id: string;
